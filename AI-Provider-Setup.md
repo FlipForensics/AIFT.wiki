@@ -39,7 +39,7 @@ AIFT supports four AI backends. All configuration is done through the in-app set
 | Setting | Value |
 |---------|-------|
 | API key | Get from [platform.openai.com](https://platform.openai.com) |
-| Default model | `gpt-5.2` |
+| Default model | `gpt-5.4` |
 | File attachment | Supported (via Responses API) |
 | Request timeout | 600 seconds |
 
