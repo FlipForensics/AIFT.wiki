@@ -1,6 +1,6 @@
 # Supported Artifacts
 
-AIFT uses the [Dissect](https://docs.dissect.tools/en/stable/) forensic framework to parse Windows disk image artifacts. Each artifact maps to a specific Dissect function that extracts structured data from the evidence file.
+AIFT uses the [Dissect](https://docs.dissect.tools/en/stable/) forensic framework to parse disk image artifacts. Each artifact maps to a specific Dissect function that extracts structured data from the evidence file. AIFT supports both **Windows** (25 artifacts) and **Linux** (19 artifacts) disk images — the OS type is detected automatically when the image is opened, and the appropriate artifact set is presented.
 
 When you select artifacts in the UI, only artifacts actually present in the disk image are available for selection — unavailable artifacts are grayed out. This is determined automatically by probing the evidence file with Dissect.
 
@@ -32,7 +32,7 @@ These artifacts are still fully supported — they're just excluded from the def
 
 ---
 
-## Artifacts by Category
+## Windows Artifacts
 
 ### Persistence
 
@@ -114,6 +114,70 @@ Artifacts related to local account management and security product activity.
 |----------|-----------------|-------------|
 | **SAM Users** | `sam` | Local Security Account Manager user account records and account state metadata. Supports detection of unauthorized local account creation and privilege abuse. Flag newly created, enabled, or reactivated local accounts. |
 | **Defender Quarantine** | `defender.quarantine` | Metadata about items quarantined by Microsoft Defender, including source path and detection context. Indicates which suspicious files were contained and where they originated. Confirm whether detections were successfully quarantined. |
+
+---
+
+## Linux Artifacts
+
+### Persistence
+
+Artifacts that reveal how programs or tasks maintain execution across reboots.
+
+| Artifact | Dissect Function | Description |
+|----------|-----------------|-------------|
+| **Cron Jobs** | `cronjobs` | Scheduled tasks defined in user crontabs and system-wide `/etc/cron.*` directories. A common persistence and periodic-execution mechanism. Look for entries that download or execute from `/tmp`, `/dev/shm`, or user-writable paths. |
+| **Systemd Services** | `services` | Systemd unit files describing services, their startup configuration, and current state. Dissect's `services` function is OS-aware and returns Linux systemd units on Linux targets. Investigate units with `ExecStart` pointing to unusual paths. |
+
+### Shell History
+
+Command history from interactive shell sessions — often the highest-value artifact on Linux systems.
+
+| Artifact | Dissect Function | Description |
+|----------|-----------------|-------------|
+| **Bash History** | `bash_history` | Per-user `.bash_history` files recording interactive shell commands. Hunt for `curl`/`wget` downloads, reverse shells (`bash -i`, `/dev/tcp`), privilege escalation, and log tampering. Sparse or empty history for active accounts may indicate clearing. |
+| **Zsh History** | `zsh_history` | Per-user `.zsh_history` files recording Zsh shell commands with optional timestamps. Same suspicious-command patterns as bash. Zsh extended history format includes timestamps for timeline correlation. |
+| **Fish History** | `fish_history` | Per-user Fish shell history stored in YAML-like format with timestamps. Less common but may capture activity missed by bash/zsh. Includes per-command timestamps. |
+| **Python History** | `python_history` | Python REPL history from interactive interpreter sessions. May reveal attacker use of Python for scripting, exploitation, or data manipulation. Look for `socket`/`subprocess`/`os` imports and file operations on sensitive paths. |
+
+### Authentication
+
+Login records and account configuration — essential for understanding who accessed the system and how.
+
+| Artifact | Dissect Function | Description |
+|----------|-----------------|-------------|
+| **Login Records (wtmp)** | `wtmp` | Successful login/logout records including user, terminal, source IP, and timestamps. The Linux equivalent of Windows logon events. Flag logins from unexpected IPs, unusual hours, or root via SSH. Can be tampered with — missing records or time gaps may indicate editing. |
+| **Failed Logins (btmp)** | `btmp` | Failed login attempt records including user, source IP, and timestamps. High volumes indicate brute-force attacks or credential stuffing. Look for failures immediately before a successful wtmp login. |
+| **Last Login Records** | `lastlog` | Last login timestamp and source for each user account. Provides a quick overview of account usage recency. Compare with wtmp for consistency — discrepancies may indicate log tampering. |
+| **User Accounts** | `users` | User account information from `/etc/passwd` and `/etc/shadow`, including UIDs, shells, home directories, and password metadata. Flag accounts with UID 0 (root-equivalent), login shells that should have `/sbin/nologin`, and empty password fields. |
+| **Groups** | `groups` | Group definitions from `/etc/group` including group members. Shows privilege group membership such as `sudo`, `wheel`, and `docker`. Flag unexpected users in administrative groups. |
+| **Sudoers Config** | `sudoers` | Sudo configuration from `/etc/sudoers` and `/etc/sudoers.d/`, defining which users can run which commands with elevated privileges. Flag `NOPASSWD` entries, overly broad allowances (`ALL`), and rules for unexpected users. |
+
+### Network
+
+Network configuration providing context for understanding the system's network position.
+
+| Artifact | Dissect Function | Description |
+|----------|-----------------|-------------|
+| **Network Interfaces** | `network.interfaces` | Network interface configuration including IP addresses, subnets, and interface names. Document all configured interfaces for correlation with login source IPs. Flag unexpected interfaces (tunnels, bridges). |
+
+### Logs
+
+System logs — the backbone for event reconstruction on Linux systems.
+
+| Artifact | Dissect Function | Description |
+|----------|-----------------|-------------|
+| **Syslog** | `syslog` | System log entries from `/var/log/syslog`, `/var/log/messages`, and `/var/log/auth.log`. Central log source for authentication, service, and kernel events. Filter for `sshd`, `sudo`, `su`, and PAM messages. Look for log gaps indicating tampering. |
+| **Systemd Journal** | `journalctl` | Structured journal entries from systemd-journald covering services, kernel, and user-session events with rich metadata. Complements syslog and may contain structured fields not present in plain-text logs. |
+| **Package History** | `packagemanager` | Package installation, removal, and update history from apt, yum, dnf, or other package managers. Flag recently installed compilers (`gcc`, `make`), network tools (`nmap`, `netcat`), and packages installed outside maintenance windows. |
+
+### SSH
+
+SSH artifacts revealing remote access patterns and lateral movement.
+
+| Artifact | Dissect Function | Description |
+|----------|-----------------|-------------|
+| **SSH Authorized Keys** | `ssh.authorized_keys` | Per-user `authorized_keys` files listing public keys allowed for SSH authentication. A primary persistence mechanism. Flag recently added keys, compare fingerprints across systems to identify lateral movement. |
+| **SSH Known Hosts** | `ssh.known_hosts` | Per-user `known_hosts` files recording SSH server fingerprints the user has connected to. Reveals outbound SSH connections and lateral movement targets. |
 
 ---
 

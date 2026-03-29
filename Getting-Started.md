@@ -49,14 +49,16 @@ A progress bar with elapsed time is shown during this process. Once complete, a 
 
 ### Artifact Selection
 
-AIFT supports **25 forensic artifacts** organized into 8 categories. Each artifact has a checkbox and a mode dropdown:
+AIFT presents OS-specific artifacts based on the detected image type: **25 Windows artifacts** organized into 8 categories, or **19 Linux artifacts** organized into 6 categories. Each artifact has a checkbox and a mode dropdown:
 
 - **Parse and use in AI** -- Parse the artifact and include it in AI analysis (default).
 - **Parse only** -- Parse the artifact to CSV but exclude it from AI analysis.
 
 Artifacts not found in the evidence image are grayed out and disabled.
 
-#### Persistence (4)
+#### Windows Artifacts
+
+##### Persistence (4)
 | Artifact | Key |
 |---|---|
 | Run/RunOnce Keys | `runkeys` |
@@ -64,7 +66,7 @@ Artifacts not found in the evidence image are grayed out and disabled.
 | Services | `services` |
 | WMI Persistence | `cim` |
 
-#### Execution (5)
+##### Execution (5)
 | Artifact | Key |
 |---|---|
 | Shimcache | `shimcache` |
@@ -73,20 +75,20 @@ Artifacts not found in the evidence image are grayed out and disabled.
 | BAM/DAM | `bam` |
 | UserAssist | `userassist` |
 
-#### Event Logs (2)
+##### Event Logs (2)
 | Artifact | Key |
 |---|---|
 | Windows Event Logs | `evtx` |
 | Defender Logs | `defender.evtx` |
 
-#### File System (3)
+##### File System (3)
 | Artifact | Key |
 |---|---|
 | MFT | `mft` |
 | USN Journal | `usnjrnl` |
 | Recycle Bin | `recyclebin` |
 
-#### User Activity (4)
+##### User Activity (4)
 | Artifact | Key |
 |---|---|
 | Browser History | `browser.history` |
@@ -94,28 +96,72 @@ Artifacts not found in the evidence image are grayed out and disabled.
 | PowerShell History | `powershell_history` |
 | Activities Cache | `activitiescache` |
 
-#### Network (2)
+##### Network (2)
 | Artifact | Key |
 |---|---|
 | SRUM Network Data | `sru.network_data` |
 | SRUM Application | `sru.application` |
 
-#### Registry (3)
+##### Registry (3)
 | Artifact | Key |
 |---|---|
 | Shellbags | `shellbags` |
 | USB History | `usb` |
 | MUIcache | `muicache` |
 
-#### Security (2)
+##### Security (2)
 | Artifact | Key |
 |---|---|
 | SAM Users | `sam` |
 | Defender Quarantine | `defender.quarantine` |
 
+#### Linux Artifacts
+
+##### Persistence (2)
+| Artifact | Key |
+|---|---|
+| Cron Jobs | `cronjobs` |
+| Systemd Services | `services` |
+
+##### Shell History (4)
+| Artifact | Key |
+|---|---|
+| Bash History | `bash_history` |
+| Zsh History | `zsh_history` |
+| Fish History | `fish_history` |
+| Python History | `python_history` |
+
+##### Authentication (6)
+| Artifact | Key |
+|---|---|
+| Login Records (wtmp) | `wtmp` |
+| Failed Logins (btmp) | `btmp` |
+| Last Login Records | `lastlog` |
+| User Accounts | `users` |
+| Groups | `groups` |
+| Sudoers Config | `sudoers` |
+
+##### Network (1)
+| Artifact | Key |
+|---|---|
+| Network Interfaces | `network.interfaces` |
+
+##### Logs (3)
+| Artifact | Key |
+|---|---|
+| Syslog | `syslog` |
+| Systemd Journal | `journalctl` |
+| Package History | `packagemanager` |
+
+##### SSH (2)
+| Artifact | Key |
+|---|---|
+| SSH Authorized Keys | `ssh.authorized_keys` |
+| SSH Known Hosts | `ssh.known_hosts` |
+
 ### Presets and Profiles
 
-- **Recommended** -- Click to load a built-in quick-triage profile. This selects 21 of 25 artifacts in "Parse and use in AI" mode, excluding MFT, USN Journal, Windows Event Logs, and Defender Logs (these produce very large datasets that can overwhelm AI context windows; they can still be selected manually in "Parse only" mode).
+- **Recommended** -- Click to load a built-in quick-triage profile. For Windows images, this selects 21 of 25 artifacts in "Parse and use in AI" mode, excluding MFT, USN Journal, Windows Event Logs, and Defender Logs. For Linux images, all 19 artifacts are included. Large-dataset artifacts can still be selected manually in "Parse only" mode.
 - **Clear All** -- Uncheck all artifacts.
 - **Save Profile** -- Save your current selection as a named profile for reuse.
 - **Load Profile** -- Load a previously saved profile from the dropdown.

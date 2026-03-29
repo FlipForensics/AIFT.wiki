@@ -39,7 +39,9 @@ Python 3.9 and earlier lack required language features. Python 3.14+ is not yet 
 
 ### Can I analyze Linux or macOS disk images?
 
-**Not currently.** AIFT is designed for Windows disk image triage. The artifact parsers (registry, EVTX, prefetch, amcache, etc.) are Windows-specific. The Dissect framework supports other operating systems, but AIFT's artifact selection, AI prompts, and report templates are built for Windows forensics.
+**Linux is fully supported.** AIFT automatically detects the OS type when the image is opened and presents the appropriate artifact set — 25 Windows artifacts or 19 Linux artifacts. Linux support covers shell history (bash, zsh, fish), authentication logs (wtmp, btmp, lastlog), user/group accounts, sudoers, syslog, systemd journal, cron jobs, systemd services, SSH keys, package history, and network interfaces. Each Linux artifact has dedicated forensic analysis prompts.
+
+**macOS is not currently supported.** The Dissect framework supports macOS, but AIFT's artifact selection and AI prompts have not yet been built for macOS forensics.
 
 ---
 

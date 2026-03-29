@@ -97,7 +97,7 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 **Symptom:** A specific artifact shows as skipped during parsing with a message indicating the artifact is not present in the image.
 
-**This is normal.** Not every Windows image contains every artifact. For example, a server image may not have browser history, or a clean install may not have prefetch data. The parsing continues with the remaining artifacts.
+**This is normal.** Not every disk image contains every artifact. For example, a Windows server image may not have browser history, a clean install may not have prefetch data, or a minimal Linux container may lack shell history files. The parsing continues with the remaining artifacts.
 
 ### `PluginError` — Actual Parse Failure
 

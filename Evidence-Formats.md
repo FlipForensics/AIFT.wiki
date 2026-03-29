@@ -56,11 +56,11 @@ Archives containing symlinks or absolute paths are rejected for security.
 
 AIFT accepts directory paths as evidence input, which is useful for triage collection output from tools like:
 
-- **KAPE** — collected artifacts in a directory structure
-- **Velociraptor** — collected triage packages
-- **UAC** — Unix-like Artifacts Collector output
+- **KAPE** — collected Windows artifacts in a directory structure
+- **Velociraptor** — collected triage packages (Windows and Linux)
+- **UAC** — Unix-like Artifacts Collector output (Linux/macOS)
 
-Provide the root directory path in Path Mode. Dissect will scan the directory structure for parseable artifacts.
+Provide the root directory path in Path Mode. Dissect will scan the directory structure for parseable artifacts and automatically detect the OS type.
 
 ---
 

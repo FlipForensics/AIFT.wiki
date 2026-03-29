@@ -99,9 +99,14 @@ The system prompt (`prompts/system_prompt.md`) is sent separately and enforces f
 
 ### Artifact-Specific Instructions
 
-Each artifact has a dedicated instruction file in `prompts/artifact_instructions/` (e.g., `evtx.md`, `prefetch.md`) containing forensic-specific analysis guidance. These are resolved through a 3-tier fallback:
+Each artifact has a dedicated instruction file containing forensic-specific analysis guidance. The instruction directory is selected based on the detected OS type:
 
-1. Instruction file matching the artifact key
+- **Windows:** `prompts/artifact_instructions/` (e.g., `evtx.md`, `prefetch.md`)
+- **Linux:** `prompts/artifact_instructions_linux/` (e.g., `bash_history.md`, `wtmp.md`)
+
+These are resolved through a 3-tier fallback:
+
+1. Instruction file matching the artifact key in the OS-appropriate directory
 2. Guidance fields from artifact metadata
 3. Generic fallback message
 

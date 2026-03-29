@@ -175,7 +175,9 @@ artifact_ai_columns:
 
 ### Currently Configured Artifacts
 
-The default file includes column filters for: `runkeys`, `shimcache`, `sam`, `services`, `shellbags`, `amcache`, `browser.downloads`, `browser.history`, `prefetch`, `mft`, `usnjrnl`, `powershell_history`, `bam`, `sru.application`, `tasks`, `userassist`, `muicache`, `recyclebin`, `evtx`.
+**Windows:** `runkeys`, `shimcache`, `sam`, `services`, `shellbags`, `amcache`, `browser.downloads`, `browser.history`, `prefetch`, `mft`, `usnjrnl`, `powershell_history`, `bam`, `sru.application`, `tasks`, `userassist`, `muicache`, `recyclebin`, `evtx`.
+
+**Linux:** `bash_history`, `zsh_history`, `fish_history`, `python_history`, `wtmp`, `btmp`, `lastlog`, `users`, `groups`, `sudoers`, `network.interfaces`, `syslog`, `journalctl`, `packagemanager`, `ssh.authorized_keys`, `ssh.known_hosts`, `cronjobs`, `services`.
 
 ### How to Edit
 

@@ -94,9 +94,14 @@ Used during chat when the context block exceeds 80% of the token budget. The AI 
 
 ## Artifact Instructions
 
-The `prompts/artifact_instructions/` directory contains one Markdown file per artifact type. Each file provides forensic-specific analysis guidance that is injected into the `{{analysis_instructions}}` placeholder.
+Artifact-specific forensic guidance is stored in separate directories per OS:
 
-### Available Instruction Files
+- **Windows:** `prompts/artifact_instructions/`
+- **Linux:** `prompts/artifact_instructions_linux/`
+
+Each directory contains one Markdown file per artifact type. The appropriate directory is selected automatically based on the detected OS type. Each file provides forensic-specific analysis guidance that is injected into the `{{analysis_instructions}}` placeholder.
+
+### Windows Instruction Files
 
 | File | Artifact |
 |------|----------|
@@ -126,9 +131,32 @@ The `prompts/artifact_instructions/` directory contains one Markdown file per ar
 | `userassist.md` | UserAssist — GUI-driven program execution via Explorer |
 | `usnjrnl.md` | USN Journal — NTFS change journal for file operations |
 
+### Linux Instruction Files
+
+| File | Artifact |
+|------|----------|
+| `bash_history.md` | Bash History — interactive shell commands, reverse shells, download cradles |
+| `btmp.md` | Failed Logins — brute-force detection and credential stuffing |
+| `cronjobs.md` | Cron Jobs — scheduled persistence and periodic execution |
+| `fish_history.md` | Fish History — Fish shell commands with timestamps |
+| `groups.md` | Groups — privilege group membership (sudo, wheel, docker) |
+| `journalctl.md` | Systemd Journal — structured journal entries with rich metadata |
+| `lastlog.md` | Last Login Records — per-account login recency |
+| `network_interfaces.md` | Network Interfaces — IP configuration and interface inventory |
+| `packagemanager.md` | Package History — apt/yum/dnf install and removal history |
+| `python_history.md` | Python History — REPL commands revealing scripting and exploitation |
+| `services.md` | Systemd Services — unit files, startup config, persistence |
+| `ssh_authorized_keys.md` | SSH Authorized Keys — public key persistence and lateral movement |
+| `ssh_known_hosts.md` | SSH Known Hosts — outbound SSH connections and lateral movement targets |
+| `sudoers.md` | Sudoers Config — privilege escalation rules and NOPASSWD entries |
+| `syslog.md` | Syslog — authentication, service, and kernel events |
+| `users.md` | User Accounts — /etc/passwd and /etc/shadow analysis |
+| `wtmp.md` | Login Records — successful login/logout with source IPs |
+| `zsh_history.md` | Zsh History — Zsh shell commands with optional timestamps |
+
 Each file tells the AI what to look for in that specific artifact — suspicious patterns, high-signal indicators, what to cross-reference with other artifacts, and common false positives. These are plain Markdown and can be freely edited.
 
-**To add instructions for a new artifact**: Create a new `.md` file in `prompts/artifact_instructions/` with the filename matching the artifact key (lowercase, using `.` for namespaced artifacts like `browser.downloads`).
+**To add instructions for a new artifact**: Create a new `.md` file in the appropriate directory (`prompts/artifact_instructions/` for Windows, `prompts/artifact_instructions_linux/` for Linux) with the filename matching the artifact key (lowercase, using `_` for namespaced artifacts like `ssh_authorized_keys`).
 
 ## Prompt Audit Trail
 

@@ -47,9 +47,9 @@ Each artifact in a profile has one of two modes:
 
 ## Built-in "Recommended" Profile
 
-The recommended profile includes **21 artifacts** that provide broad forensic coverage while keeping parsing time and AI token usage manageable.
+The recommended profile is OS-aware — it automatically adjusts based on whether the evidence image is Windows or Linux.
 
-### Included Artifacts (21)
+### Windows Recommended (21 of 25 artifacts)
 
 | Category | Artifacts |
 |----------|-----------|
@@ -63,7 +63,7 @@ The recommended profile includes **21 artifacts** that provide broad forensic co
 
 All included artifacts use `parse_and_ai` mode.
 
-### Excluded Artifacts (4)
+#### Excluded Windows Artifacts (4)
 
 | Artifact | Why Excluded |
 |----------|-------------|
@@ -73,6 +73,19 @@ All included artifacts use `parse_and_ai` mode.
 | **Defender Logs** | High-volume event log; same concerns as EVTX |
 
 These four artifacts are excluded because they generate massive datasets that significantly increase both parsing time and AI token consumption. You can always add them individually or create a custom profile that includes them.
+
+### Linux Recommended (all 19 artifacts)
+
+| Category | Artifacts |
+|----------|-----------|
+| **Persistence** | Cron Jobs, Systemd Services |
+| **Shell History** | Bash History, Zsh History, Fish History, Python History |
+| **Authentication** | Login Records (wtmp), Failed Logins (btmp), Last Login Records, User Accounts, Groups, Sudoers Config |
+| **Network** | Network Interfaces |
+| **Logs** | Syslog, Systemd Journal, Package History |
+| **SSH** | SSH Authorized Keys, SSH Known Hosts |
+
+All Linux artifacts use `parse_and_ai` mode. None are excluded by default because Linux artifacts generally produce smaller datasets than their Windows counterparts (MFT, EVTX).
 
 ## Profile Storage
 
@@ -116,7 +129,9 @@ For backward compatibility, the `selections` field is also accepted as an alias 
 
 ## Available Artifact Keys
 
-These are all the valid artifact keys you can use in profiles:
+These are all the valid artifact keys you can use in profiles.
+
+### Windows Artifact Keys
 
 | Key | Display Name | Category |
 |-----|-------------|----------|
@@ -145,3 +160,26 @@ These are all the valid artifact keys you can use in profiles:
 | `muicache` | MUIcache | Registry |
 | `sam` | SAM Users | Security |
 | `defender.quarantine` | Defender Quarantine | Security |
+
+### Linux Artifact Keys
+
+| Key | Display Name | Category |
+|-----|-------------|----------|
+| `cronjobs` | Cron Jobs | Persistence |
+| `services` | Systemd Services | Persistence |
+| `bash_history` | Bash History | Shell History |
+| `zsh_history` | Zsh History | Shell History |
+| `fish_history` | Fish History | Shell History |
+| `python_history` | Python History | Shell History |
+| `wtmp` | Login Records (wtmp) | Authentication |
+| `btmp` | Failed Logins (btmp) | Authentication |
+| `lastlog` | Last Login Records | Authentication |
+| `users` | User Accounts | Authentication |
+| `groups` | Groups | Authentication |
+| `sudoers` | Sudoers Config | Authentication |
+| `network.interfaces` | Network Interfaces | Network |
+| `syslog` | Syslog | Logs |
+| `journalctl` | Systemd Journal | Logs |
+| `packagemanager` | Package History | Logs |
+| `ssh.authorized_keys` | SSH Authorized Keys | SSH |
+| `ssh.known_hosts` | SSH Known Hosts | SSH |

@@ -4,7 +4,7 @@
 
 # AIFT — AI Forensic Triage
 
-AIFT automates Windows forensic triage analysis of disk images using AI. Upload an E01, VMDK, VHD, raw image, or archive, select which artifacts to parse, and receive an AI-generated forensic report — all from a local web interface, with no external services required. Built for incident responders who need fast answers, and simple enough for non-forensic team members to operate.
+AIFT automates Windows and Linux forensic triage analysis of disk images using AI. Upload an E01, VMDK, VHD, raw image, or archive, select which artifacts to parse, and receive an AI-generated forensic report — all from a local web interface, with no external services required. AIFT automatically detects the OS type and presents the appropriate artifact set. Built for incident responders who need fast answers, and simple enough for non-forensic team members to operate.
 
 | | |
 |---|---|
