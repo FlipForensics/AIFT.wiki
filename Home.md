@@ -8,7 +8,7 @@ AIFT automates Windows and Linux forensic triage analysis of disk images using A
 
 | | |
 |---|---|
-| **Version** | 1.4 |
+| **Version** | 1.4.1 |
 | **License** | [AGPL-3.0](https://github.com/FlipForensics/AIFT/blob/main/LICENSE) |
 | **GitHub** | [github.com/FlipForensics/AIFT](https://github.com/FlipForensics/AIFT) |
 
@@ -33,4 +33,4 @@ Auto-generated code reference documentation is available at:
 
 ---
 
-> This wiki documents AIFT as of version 1.4.
+> This wiki documents AIFT as of version 1.3.

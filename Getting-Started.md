@@ -33,7 +33,7 @@ Choose one of two modes:
 
 After submitting, AIFT:
 
-1. Computes **SHA-256** and **MD5** hashes of the evidence file (displayed as "N/A" for directories).
+1. Computes **SHA-256** and **MD5** hashes of the evidence file (displayed as "N/A" for directories), unless hashing is disabled in Settings → Advanced.
 2. Opens the image with the **Dissect** framework.
 3. Extracts **image metadata**: hostname, operating system, domain, IP addresses, and timezone.
 4. Scans for **available artifacts** to populate the selection checklist in the next step.
@@ -257,7 +257,7 @@ Below the summary, each artifact has a **collapsible details card** (the first i
 
 ### Evidence Integrity
 
-The report includes evidence metadata (hostname, OS, domain, IPs) and **hash verification**. AIFT re-computes the SHA-256 hash of the original evidence file and compares it against the hash recorded at intake. The result is shown as **PASS** (hashes match) or **FAIL** (evidence was modified).
+The report includes evidence metadata (hostname, OS, domain, IPs) and **hash verification**. AIFT re-computes the SHA-256 hash of the original evidence file and compares it against the hash recorded at intake. The result is shown as **PASS** (hashes match), **FAIL** (evidence was modified), or **SKIPPED** (hashing was disabled in Settings → Advanced).
 
 ### Downloads
 
@@ -280,5 +280,5 @@ Click **"New Analysis"** to return to Step 1 and begin a new case.
 - **Use the date range filter** when you know the approximate timeframe of the incident. This focuses the AI analysis on relevant records.
 - **Be specific in your investigation context.** The more detail you provide (dates, IOCs, hypotheses), the more targeted and useful the AI analysis will be.
 - **Parse-only mode** is useful for high-volume artifacts like MFT and full Windows Event Logs. You get the CSV export for manual review without consuming AI context window budget.
-- **Check the hash verification** in the results. A PASS confirms the evidence was not altered during analysis.
+- **Check the hash verification** in the results. A PASS confirms the evidence was not altered during analysis. If it shows SKIPPED, hashing was disabled in Settings → Advanced.
 - The AI analysis includes a **disclaimer** that findings require human verification. Always cross-reference AI conclusions against the source CSVs.

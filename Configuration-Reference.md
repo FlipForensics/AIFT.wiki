@@ -66,7 +66,6 @@ For OpenAI-compatible local endpoints (Ollama, LM Studio, vLLM, etc.).
 |-----|------|---------|-------------|
 | `server.port` | int | `5000` | TCP port the Flask server listens on (1–65535) |
 | `server.host` | string | `"127.0.0.1"` | Bind address. Use `127.0.0.1` for localhost only |
-| `server.max_upload_mb` | int | `2048` | Maximum upload size in megabytes |
 
 ---
 
@@ -74,8 +73,10 @@ For OpenAI-compatible local endpoints (Ollama, LM Studio, vLLM, etc.).
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `evidence.large_file_threshold_mb` | int | `2048` | Files above this size (MB) trigger a recommendation to use path mode instead of upload |
+| `evidence.large_file_threshold_mb` | int | `0` | Maximum evidence upload size in MB. Set to `0` for unlimited (recommended for large forensic images). Files exceeding this limit are rejected with a suggestion to use path mode |
 | `evidence.csv_output_dir` | string | `""` | Optional directory for parsed CSV output. Empty = store inside the case directory |
+| `evidence.intake_timeout_seconds` | int | `7200` | Frontend timeout for evidence intake requests (hashing + validation). Large images (100 GB+) may need 30+ minutes. Default is 2 hours |
+| `evidence.compute_hashes` | bool | `true` | Compute SHA-256 and MD5 hashes during evidence intake. Disable to speed up intake for large images; the report will show SKIPPED instead of PASS/FAIL for hash verification |
 
 ---
 
@@ -119,7 +120,6 @@ The settings gear icon in the web UI exposes a **Basic** tab and an **Advanced**
 - AI provider selection (`ai.provider`)
 - Per-provider fields: API key, model, base URL (where applicable)
 - Server port (`server.port`)
-- Evidence size threshold (`evidence.large_file_threshold_mb`, displayed in GB)
 - CSV output directory (`evidence.csv_output_dir`)
 
 ### Advanced Tab (UI)
@@ -131,13 +131,14 @@ The settings gear icon in the web UI exposes a **Basic** tab and an **Advanced**
 - `analysis.citation_spot_check_limit`
 - `analysis.artifact_deduplication_enabled`
 - `analysis.max_merge_rounds`
+- `evidence.large_file_threshold_mb` (displayed in GB as "Evidence Size Threshold")
+- `evidence.intake_timeout_seconds`
 - `ai.local.request_timeout_seconds`
 - `ai.<provider>.attach_csv_as_file` (per-provider toggles for Claude, OpenAI, Kimi, Local)
 
 ### Config-Only (not in UI)
 
 - `server.host` — must be edited in `config.yaml`
-- `server.max_upload_mb` — must be edited in `config.yaml`
 - `analysis.artifact_ai_columns_config_path` — must be edited in `config.yaml`
 
 ---

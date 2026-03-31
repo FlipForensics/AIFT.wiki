@@ -18,12 +18,15 @@ Evidence integrity is verified through a dual-hash chain:
 
 When evidence is first loaded, AIFT computes **SHA-256** and **MD5** digests in a single streaming pass (4 MiB chunks) over the evidence file. Both hashes and the file size in bytes are recorded in the audit log under the `evidence_intake` action.
 
+> **Optional:** Hashing can be disabled in **Settings → Advanced** by unchecking **Compute Evidence Hashes**. This speeds up intake for very large images but skips integrity verification. When hashing is skipped, the report shows a **SKIPPED** badge instead of PASS/FAIL, and the audit log records the skipped status.
+
 ### Before Report Generation
 
 Before generating the final HTML report, AIFT re-computes the SHA-256 hash and compares it against the value recorded at intake. The result is:
 
 - **PASS** — Hash matches. Evidence has not been modified since intake.
 - **FAIL** — Hash mismatch. Evidence may have been altered, or the file was moved/replaced.
+- **SKIPPED** — Hashing was disabled at intake. No verification is performed.
 
 The verification result is recorded in the audit log (`hash_verification` action) and displayed in the generated report.
 
@@ -148,6 +151,6 @@ AIFT is a triage tool designed to accelerate initial forensic analysis. When con
 - **Treat it as a starting point.** The AI analysis highlights areas of interest but does not replace manual forensic examination.
 - **Verify every cited finding.** Use the source CSV data and original evidence to confirm timestamps, values, and interpretations.
 - **Review citation validation warnings.** Any unverifiable citations flagged by the spot-check should be investigated manually.
-- **Check the hash verification status.** A PASS confirms evidence integrity; a FAIL means the evidence may have changed since intake.
+- **Check the hash verification status.** A PASS confirms evidence integrity; a FAIL means the evidence may have changed since intake; a SKIPPED means hashing was disabled during intake.
 - **Retain the full audit trail.** The `audit.jsonl` file and saved prompts document the complete analysis chain of custody.
 - **Disclose the use of AI.** The report disclaimer should be included in any submission or testimony referencing AIFT output.

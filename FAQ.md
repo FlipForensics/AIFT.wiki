@@ -4,7 +4,7 @@
 
 ### Is my evidence modified during analysis?
 
-**No.** AIFT never writes to or modifies evidence files. The Dissect framework opens disk images in read-only mode. Integrity is verified through a SHA-256 + MD5 hash chain: hashes are computed on intake and re-verified before report generation. The report shows a PASS/FAIL result for this verification.
+**No.** AIFT never writes to or modifies evidence files. The Dissect framework opens disk images in read-only mode. Integrity is verified through a SHA-256 + MD5 hash chain: hashes are computed on intake and re-verified before report generation. The report shows a PASS/FAIL result for this verification. Hashing can optionally be disabled in Settings → Advanced for faster intake of large images, in which case the report shows SKIPPED.
 
 ---
 
@@ -96,7 +96,7 @@ No database is used. All data is in CSV, JSON, and JSONL files on disk.
 
 **Use path mode.** Instead of uploading through the browser, select the local path option in the evidence step and enter the filesystem path to your E01, ZIP, or directory. AIFT reads the evidence directly from disk without copying it, which is faster and avoids browser upload size limits.
 
-The `evidence.large_file_threshold_mb` setting (default: 2048 MB) controls when the UI recommends switching to path mode.
+You can also set a maximum upload size via Settings → Advanced → Evidence Size Threshold (GB). The default is `0` (unlimited). When set to a positive value, uploads exceeding the threshold are rejected with a suggestion to use path mode.
 
 ---
 

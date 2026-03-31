@@ -36,14 +36,15 @@ A key-value table showing metadata about the evidence file and the system it cam
 
 ### 3. Hash Verification Result
 
-Displays a prominent **PASS** or **FAIL** badge indicating whether the evidence file's integrity has been maintained:
+Displays a prominent badge indicating whether the evidence file's integrity has been maintained:
 
 - **PASS** (green badge) — The SHA-256 hash re-computed before report generation matches the hash recorded at evidence intake. The evidence has not been modified.
 - **FAIL** (red badge) — The hashes do not match, or there was insufficient data to verify. This could indicate evidence tampering or a processing error.
+- **SKIPPED** (amber badge) — Hash computation was disabled in Settings → Advanced during evidence intake. No integrity verification was performed.
 
 Hash verification works in two stages:
-1. **At intake:** SHA-256 and MD5 are computed when the evidence file is first uploaded and recorded in the audit log.
-2. **Before report generation:** SHA-256 is re-verified against the intake hash. The result is displayed in the report.
+1. **At intake:** SHA-256 and MD5 are computed when the evidence file is first uploaded and recorded in the audit log (unless hashing is disabled in Settings → Advanced).
+2. **Before report generation:** SHA-256 is re-verified against the intake hash. The result is displayed in the report. If hashing was skipped, this step is also skipped.
 
 ### 4. Investigation Context
 

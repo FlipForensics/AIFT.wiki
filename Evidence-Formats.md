@@ -76,10 +76,10 @@ AIFT offers two ways to provide evidence:
 ### Path Mode
 - Enter a local file system path (file or directory) in the text field.
 - AIFT reads the file directly from its current location — no copy is made.
-- **Use Path Mode for files larger than 2 GB** (the `large_file_threshold_mb` default). This avoids the overhead of uploading large files through the browser.
+- **Use Path Mode for large forensic images.** This avoids the overhead of uploading large files through the browser.
 - Also use Path Mode for directory-based evidence (KAPE output, triage packages, etc.).
 
-The 2 GB threshold is configurable via `evidence.large_file_threshold_mb` in `config.yaml`.
+The maximum upload size is controlled by `evidence.large_file_threshold_mb` in `config.yaml` or via Settings → Advanced → Evidence Size Threshold. The default is `0` (unlimited). When set to a positive value, uploads exceeding the threshold are rejected with a suggestion to use path mode.
 
 ---
 
@@ -87,11 +87,11 @@ The 2 GB threshold is configurable via `evidence.large_file_threshold_mb` in `co
 
 When evidence is submitted (via either mode), AIFT performs the following steps:
 
-1. **Hash computation**: SHA-256 and MD5 hashes are computed for file-based evidence. Directory-based evidence is marked as `N/A (directory)`.
+1. **Hash computation**: SHA-256 and MD5 hashes are computed for file-based evidence, unless disabled in Settings → Advanced. Directory-based evidence is marked as `N/A (directory)`.
 2. **Archive extraction**: If the evidence is a ZIP, 7z, or tar archive, it is extracted and scanned for evidence files.
 3. **Dissect opens the image**: The evidence is opened with Dissect's `Target.open()` in read-only mode.
 4. **Metadata extraction**: Hostname, OS version, domain, and other image metadata are read from the evidence.
 5. **Artifact discovery**: Dissect probes the image for available forensic artifacts. Only artifacts present in the image are shown as selectable.
 6. **Audit logging**: The intake action, file hashes, and metadata are logged to the case's `audit.jsonl` with UTC timestamps.
 
-Before report generation, the evidence hash is re-verified against the intake hash to confirm evidence integrity. The verification result (PASS/FAIL) is included in the final report.
+Before report generation, the evidence hash is re-verified against the intake hash to confirm evidence integrity. The verification result (PASS/FAIL/SKIPPED) is included in the final report.

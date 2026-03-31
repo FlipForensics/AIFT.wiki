@@ -87,6 +87,8 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 **Fix:** Use **path mode** instead of uploading. In the evidence step, select the local path option and enter the filesystem path to your E01 or ZIP file. AIFT will read the evidence directly from disk without copying it into the case directory.
 
+**Timeout during intake:** Even in path mode, AIFT computes SHA-256 and MD5 hashes of the evidence file, which can take 10–30+ minutes for 100 GB+ images depending on disk speed. If evidence intake times out, increase `evidence.intake_timeout_seconds` in Settings → Advanced (default: 7200 seconds / 2 hours). Alternatively, disable hashing entirely by unchecking **Compute Evidence Hashes** in Settings → Advanced — the report will show SKIPPED instead of PASS/FAIL for hash verification.
+
 **Disk space:** When using upload mode, AIFT copies the evidence into `cases/<uuid>/evidence/`. Ensure you have sufficient free disk space (at least 1x the evidence size for upload, plus space for parsed CSV output).
 
 ---
