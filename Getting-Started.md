@@ -9,8 +9,6 @@ This guide walks you through a complete forensic triage analysis using AIFT's 5-
 
 ## Step 1 -- Evidence
 
-*[Screenshots to be added]*
-
 ### Case Name
 
 Enter an optional case reference name. If left blank, AIFT generates a UUID-based case identifier automatically.
@@ -44,8 +42,6 @@ A progress bar with elapsed time is shown during this process. Once complete, a 
 ---
 
 ## Step 2 -- Artifacts
-
-*[Screenshots to be added]*
 
 ### Artifact Selection
 
@@ -178,8 +174,6 @@ Click **"Parse Selected"** to proceed.
 
 ## Step 3 -- Parsing
 
-*[Screenshots to be added]*
-
 AIFT parses each selected artifact sequentially in a background thread. The UI shows:
 
 - An **overall progress bar** (percentage of artifacts completed).
@@ -202,8 +196,6 @@ Once all artifacts are parsed, the wizard **auto-advances** to Step 4.
 ---
 
 ## Step 4 -- Analysis
-
-*[Screenshots to be added]*
 
 ### Investigation Context
 
@@ -244,8 +236,6 @@ Once analysis completes, the wizard **auto-advances** to Step 5.
 ---
 
 ## Step 5 -- Results
-
-*[Screenshots to be added]*
 
 ### Executive Summary
 
