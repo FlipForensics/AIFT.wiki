@@ -153,6 +153,52 @@ After all individual artifact analyses complete, a cross-artifact summary is gen
 
 The AI correlates findings across artifacts to produce an executive summary, incident timeline, IOC status assessment, attack narrative, gaps/unknowns, and recommended next steps.
 
+## Multi-Image Analysis
+
+When a case contains multiple images, the analysis follows a three-phase pipeline. For full details, see [[Multi-Image Analysis|Multi-Image-Analysis]].
+
+### Phase 1: Per-Artifact Analysis
+
+For each image in the case, the standard single-image pipeline runs: date filtering, deduplication, column projection, statistics, token budgeting, per-artifact AI analysis (with chunking if needed), citation validation, and IOC extraction. The analyzer's state (OS type, CSV paths, date range) is swapped for each image under a thread lock to prevent concurrent state corruption. Progress events include `image_id` and `image_label` so the frontend can route updates to the correct image section.
+
+### Phase 2: Per-Image Summary
+
+After all artifacts for an image are analyzed, a cross-artifact summary is generated for that image using the standard `summary_prompt.md` template. This produces a per-system executive summary.
+
+### Phase 3: Cross-Image Correlation
+
+After all per-image summaries complete, a cross-image correlation step combines findings across systems. The `cross_image_prompt.md` template receives the investigation context, a metadata table of all systems (label, hostname, OS, domain, IPs), and all per-image summaries. The AI produces a structured cross-system analysis covering:
+
+- Cross-system executive summary
+- Cross-system connections (shared accounts, network paths, lateral movement)
+- Multi-system timeline
+- Patient zero assessment
+- Shared IOCs across systems
+- Scope assessment
+- Gaps and recommendations
+
+This phase is skipped for single-image cases.
+
+### Result Structure
+
+Multi-image analysis returns a nested structure:
+
+```
+{
+    "images": {
+        "<image_id>": {
+            "label": "DC01",
+            "per_artifact": [...],
+            "summary": "...",
+            "metadata": { "hostname": "...", "os_type": "...", ... }
+        },
+        ...
+    },
+    "cross_image_summary": "...",
+    "model_info": { ... }
+}
+```
+
 ## Citation Validation
 
 After each artifact analysis, cited values are spot-checked against the source CSV data. The configurable limit is `analysis.citation_spot_check_limit` (default: **20** citations per category).

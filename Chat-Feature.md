@@ -14,11 +14,11 @@ Each chat message is sent to the AI with a rich context block assembled from you
 
 1. **System prompt** — The same forensic analyst guidelines used during analysis (`prompts/system_prompt.md`), enforcing no fabrication, citation requirements, and confidence ratings.
 2. **Investigation context** — Your original investigation description (from the case's `prompt.txt`).
-3. **System metadata** — Hostname, OS version, and domain extracted from the disk image.
-4. **Executive summary** — The cross-artifact summary generated during analysis.
-5. **Per-artifact findings** — Individual analysis results for each artifact. If the full findings exceed 80% of the token budget, they are automatically compressed using AI into concise bullet-point summaries.
+3. **System metadata** — Hostname, OS version, and domain extracted from the disk image. In multi-image cases, metadata from all images is included.
+4. **Executive summary** — The cross-artifact summary generated during analysis. In multi-image cases, this includes the cross-system correlation summary.
+5. **Per-artifact findings** — Individual analysis results for each artifact across all images. If the full findings exceed 80% of the token budget, they are automatically compressed using AI into concise bullet-point summaries.
 6. **Conversation history** — Up to 20 recent user/assistant message pairs, trimmed to fit the remaining token budget.
-7. **Retrieved CSV data** — Automatically matched rows from parsed artifact CSVs when your question references specific data (see below).
+7. **Retrieved CSV data** — Automatically matched rows from parsed artifact CSVs when your question references specific data (see below). In multi-image cases, CSVs from all images are searched.
 
 ## Automatic CSV Row Retrieval
 
@@ -79,6 +79,7 @@ Assistant messages include additional metadata such as `data_retrieved` (list of
 - **Use data-request keywords** like "show me the rows" or "list the records" when you want raw CSV data included in the response.
 - **Be specific about time ranges** — e.g., "What happened between 14:00 and 15:00 on March 5th?" helps the AI focus.
 - **Ask for correlations** — e.g., "Is there any connection between the prefetch entries and the scheduled tasks?"
+- **Ask cross-system questions** (multi-image cases) — e.g., "Was the same user account active on both systems?" or "Show me the lateral movement timeline from the workstation to the server." The AI has findings from all images and the cross-system correlation.
 - **Keep questions focused** — the AI has limited context window space; concise questions leave more room for useful data retrieval.
 
 ## Audit Trail

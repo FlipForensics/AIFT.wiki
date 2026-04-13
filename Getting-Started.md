@@ -15,7 +15,7 @@ Enter an optional case reference name. If left blank, AIFT generates a UUID-base
 
 ### Evidence Source
 
-Choose one of two modes:
+Each image form lets you choose one of two modes:
 
 **Upload File** (default) -- Drag and drop files onto the dropzone or click to browse. You can select multiple files at once (required for split image segments like `.E01` + `.E02`). Supported formats include:
 
@@ -27,9 +27,19 @@ Choose one of two modes:
 
 **Local Path** -- For large evidence files (over ~2 GB) where uploading through the browser is impractical, enter the file or directory path directly. AIFT reads the evidence in-place in read-only mode; it is never modified.
 
+### Adding Multiple Images
+
+To analyze multiple systems in a single case, click the **Add Image** button below the first image form. Each image gets its own form with:
+
+- An optional **label** (e.g., "DC01", "Workstation-PC05") to identify it throughout the analysis and report.
+- Independent evidence source selection (upload or path mode, per image).
+- A **Remove** button to delete the form (at least one image must remain).
+
+Images are numbered automatically and renumbered when added or removed. You can mix Windows and Linux images in the same case.
+
 ### What Happens During Intake
 
-After submitting, AIFT:
+After submitting, AIFT processes each image:
 
 1. Computes **SHA-256** and **MD5** hashes of the evidence file (displayed as "N/A" for directories), unless hashing is disabled in Settings → Advanced.
 2. Opens the image with the **Dissect** framework.
@@ -37,7 +47,7 @@ After submitting, AIFT:
 4. Scans for **available artifacts** to populate the selection checklist in the next step.
 5. Logs everything to the case's append-only audit trail.
 
-A progress bar with elapsed time is shown during this process. Once complete, a summary card displays the extracted metadata and SHA-256 hash, and the wizard advances to Step 2.
+A progress bar with elapsed time is shown during this process. Once complete, a metadata summary card appears for each image showing hostname, OS, and the SHA-256 hash, and the wizard advances to Step 2.
 
 ---
 
@@ -155,6 +165,15 @@ Artifacts not found in the evidence image are grayed out and disabled.
 | SSH Authorized Keys | `ssh.authorized_keys` |
 | SSH Known Hosts | `ssh.known_hosts` |
 
+### Multi-Image Artifact Tabs
+
+When multiple images are loaded, the artifact selection step switches to a **tabbed interface**. Each tab corresponds to one image and shows OS-specific artifacts for that image. Click a tab to switch between images and configure artifacts independently.
+
+Two bulk operations are available for multi-image cases:
+
+- **Apply Recommended to All** -- Applies the built-in Recommended profile to every image's artifact panel.
+- **Apply Current Selection to All** -- Copies the active tab's artifact selections to all other image panels. OS-specific artifacts that don't exist in a target image are left unchanged.
+
 ### Presets and Profiles
 
 - **Recommended** -- Click to load a built-in quick-triage profile. For Windows images, this selects 21 of 25 artifacts in "Parse and use in AI" mode, excluding MFT, USN Journal, Windows Event Logs, and Defender Logs. For Linux images, all 19 artifacts are included. Large-dataset artifacts can still be selected manually in "Parse only" mode.
@@ -174,18 +193,32 @@ Click **"Parse Selected"** to proceed.
 
 ## Step 3 -- Parsing
 
-AIFT parses each selected artifact sequentially in a background thread. The UI shows:
+AIFT parses each selected artifact sequentially in a background thread.
+
+### Single-Image Progress
+
+For single-image cases, the UI shows:
 
 - An **overall progress bar** (percentage of artifacts completed).
 - A **per-artifact table** with columns for artifact name, status, and record count.
 - Status progression: **Waiting** -> **Parsing** -> **Completed** or **Failed**.
 - Record counts update in real time as rows are streamed to CSV.
 
+### Multi-Image Progress
+
+For multi-image cases, each image gets its own **progress section** with:
+
+- An image header showing the label and current status (Parsing / Completed / Failed).
+- A per-artifact table within each image section.
+- An overall progress bar aggregating completion across all images and artifacts.
+
+Each image is parsed via its own SSE stream, so progress updates are independent.
+
 Progress is delivered via **Server-Sent Events (SSE)**. If the connection drops, the UI retries up to 10 times with exponential backoff.
 
 ### If an Artifact Fails
 
-Individual artifact failures do **not** halt the overall process. The failed artifact shows a "Failed" status with an error message, and parsing continues with the remaining artifacts. Common reasons for failure include the artifact not being present on the image or encountering corrupted data.
+Individual artifact failures do **not** halt the overall process. The failed artifact shows a "Failed" status with an error message, and parsing continues with the remaining artifacts. In multi-image cases, a failure in one image does not affect the others. Common reasons for failure include the artifact not being present on the image or encountering corrupted data.
 
 ### Cancel Button
 
@@ -222,9 +255,10 @@ Click **"Run Analysis"**. AIFT sends each artifact marked "Parse and use in AI" 
 
 Results stream in via SSE:
 
-- **Per-artifact analysis cards** appear in real time with markdown-formatted findings.
+- **Per-artifact analysis cards** appear in real time with markdown-formatted findings. In multi-image cases, cards are grouped under their respective image headers.
 - **Thinking blocks** (Claude-specific extended reasoning) are displayed if the model provides them.
-- An **executive summary** is generated after all individual artifact analyses complete.
+- **Per-image executive summaries** are generated after all artifacts for each image complete.
+- **Cross-system correlation** (multi-image only) is generated after all per-image summaries, identifying lateral movement, shared IOCs, and a multi-system timeline.
 - The **model name and provider** are shown with the results.
 
 ### Cancel Button
@@ -239,20 +273,20 @@ Once analysis completes, the wizard **auto-advances** to Step 5.
 
 ### Executive Summary
 
-A high-level summary card at the top presents the AI's overall findings across all analyzed artifacts.
+A high-level summary card at the top presents the AI's overall findings. In multi-image cases, this includes the cross-system correlation summary, with per-image summaries available in collapsible sections below.
 
 ### Per-Artifact Findings
 
-Below the summary, each artifact has a **collapsible details card** (the first is expanded by default). Click to expand or collapse individual findings. Content is rendered as formatted markdown.
+Below the summary, each artifact has a **collapsible details card** (the first is expanded by default). Click to expand or collapse individual findings. Content is rendered as formatted markdown. In multi-image cases, findings are grouped by image with image labels as section headers.
 
 ### Evidence Integrity
 
-The report includes evidence metadata (hostname, OS, domain, IPs) and **hash verification**. AIFT re-computes the SHA-256 hash of the original evidence file and compares it against the hash recorded at intake. The result is shown as **PASS** (hashes match), **FAIL** (evidence was modified), or **SKIPPED** (hashing was disabled in Settings → Advanced).
+The report includes evidence metadata (hostname, OS, domain, IPs) and **hash verification**. AIFT re-computes the SHA-256 hash of the original evidence file and compares it against the hash recorded at intake. The result is shown as **PASS** (hashes match), **FAIL** (evidence was modified), or **SKIPPED** (hashing was disabled in Settings → Advanced). In multi-image cases, each image is verified independently.
 
 ### Downloads
 
-- **Download Report (HTML)** -- Generates a self-contained HTML forensic report with all CSS inlined. The report includes: case metadata, evidence hashes, hash verification result, investigation context, per-artifact findings, executive summary, and the complete audit log. The report can be opened in any browser as a standalone file.
-- **Download CSVs (ZIP)** -- Bundles all parsed artifact CSVs into a ZIP archive.
+- **Download Report (HTML)** -- Generates a self-contained HTML forensic report with all CSS inlined. The report includes: case metadata, evidence hashes, hash verification result, investigation context, per-artifact findings, executive summary (and cross-system analysis for multi-image cases), and the complete audit log. The report can be opened in any browser as a standalone file.
+- **Download CSVs (ZIP)** -- Bundles all parsed artifact CSVs into a ZIP archive. Multi-image cases organize CSVs into subdirectories by image label.
 
 ### Chat with AI
 

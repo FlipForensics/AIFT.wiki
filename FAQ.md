@@ -56,6 +56,12 @@ You are responsible for your own API key and associated costs.
 
 ---
 
+### Can I analyze multiple disk images together?
+
+**Yes.** AIFT supports multi-image analysis. Click **Add Image** on the evidence page to add multiple evidence sources to a single case. Each image is processed independently (intake, parsing, per-artifact analysis), and AIFT generates a cross-system correlation that identifies lateral movement, shared IOCs, and a multi-system timeline across all images. You can mix Windows and Linux images in the same case. See [[Multi-Image Analysis|Multi-Image-Analysis]] for the full guide.
+
+---
+
 ### Can I run multiple analyses simultaneously?
 
 **No.** AIFT is a single-process, single-user application. It uses background threads for parsing and analysis but is designed for one active session at a time. Running multiple browser tabs against the same instance may cause unexpected behavior.
@@ -66,14 +72,38 @@ You are responsible for your own API key and associated costs.
 
 All case data is stored locally in the `cases/` directory under the project root. Each analysis gets a UUID directory:
 
+**Single-image case:**
+
 ```
 cases/<uuid>/
 ├── audit.jsonl          # Append-only audit trail
 ├── case.json            # Case metadata
-├── evidence/            # Uploaded evidence files (upload mode only)
-├── parsed/              # Parsed artifact CSV files
+├── images/
+│   └── <image_id>/
+│       ├── evidence/    # Uploaded evidence files
+│       ├── parsed/      # Parsed artifact CSV files
+│       └── metadata.json
 ├── prompts/             # Every prompt sent to the AI
-└── report/              # Generated HTML report
+└── reports/             # Generated HTML report
+```
+
+**Multi-image case:**
+
+```
+cases/<uuid>/
+├── audit.jsonl
+├── case.json
+├── images/
+│   ├── <image_1_id>/
+│   │   ├── evidence/
+│   │   ├── parsed/
+│   │   └── metadata.json
+│   └── <image_2_id>/
+│       ├── evidence/
+│       ├── parsed/
+│       └── metadata.json
+├── prompts/
+└── reports/
 ```
 
 No database is used. All data is in CSV, JSON, and JSONL files on disk.

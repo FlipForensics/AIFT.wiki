@@ -7,6 +7,7 @@
 - [[AI Provider Setup|AI-Provider-Setup]]
 - [[Supported Evidence Formats|Evidence-Formats]]
 - [[Supported Artifacts|Supported-Artifacts]]
+- [[Multi-Image Analysis|Multi-Image-Analysis]]
 - [[Understanding the Report|Understanding-the-Report]]
 - [[Chat Feature|Chat-Feature]]
 

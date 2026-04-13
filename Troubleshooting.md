@@ -176,6 +176,28 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 **What to do:**
 1. Check if the evidence file was accidentally modified or if the path now points to a different file.
-2. If using upload mode, the evidence is stored in `cases/<uuid>/evidence/` — verify the file there.
+2. If using upload mode, the evidence is stored in `cases/<uuid>/images/<image_id>/evidence/` — verify the file there.
 3. If the mismatch cannot be explained, the analysis results for this case should be treated as unreliable. Re-ingest the original evidence and re-run the analysis.
 4. The hash mismatch is recorded in `audit.jsonl` for the audit trail.
+
+In multi-image cases, a hash failure for one image does not affect the verification status of other images. Each image is verified independently.
+
+---
+
+## Multi-Image Issues
+
+### Images Not Appearing in Artifact Tabs
+
+**Symptom:** After submitting multiple images, the artifact selection step shows only one image or no tabs.
+
+**Cause:** One or more images failed during intake (hash computation, Dissect opening, or metadata extraction).
+
+**Fix:** Check the metadata summary cards on the evidence page. Images that failed intake will show an error message. Fix or remove the failed image and resubmit. The artifact tabs only appear for images that completed intake successfully.
+
+### Cross-Image Correlation Missing from Report
+
+**Symptom:** A multi-image analysis completes but the report does not include a cross-system analysis section.
+
+**Cause:** The cross-image correlation phase runs only when two or more images have analysis results. If only one image produced results (e.g., the other images had no artifacts to analyze), the cross-image step is skipped.
+
+**Fix:** Ensure at least two images have artifacts selected for "Parse and use in AI" mode, and that those artifacts parse and analyze successfully.

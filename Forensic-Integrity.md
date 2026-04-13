@@ -16,19 +16,19 @@ Evidence integrity is verified through a dual-hash chain:
 
 ### On Intake
 
-When evidence is first loaded, AIFT computes **SHA-256** and **MD5** digests in a single streaming pass (4 MiB chunks) over the evidence file. Both hashes and the file size in bytes are recorded in the audit log under the `evidence_intake` action.
+When evidence is first loaded, AIFT computes **SHA-256** and **MD5** digests in a single streaming pass (4 MiB chunks) over the evidence file. Both hashes and the file size in bytes are recorded in the audit log under the `evidence_intake` action. In multi-image cases, hashes are computed independently for each image.
 
 > **Optional:** Hashing can be disabled in **Settings → Advanced** by unchecking **Compute Evidence Hashes**. This speeds up intake for very large images but skips integrity verification. When hashing is skipped, the report shows a **SKIPPED** badge instead of PASS/FAIL, and the audit log records the skipped status.
 
 ### Before Report Generation
 
-Before generating the final HTML report, AIFT re-computes the SHA-256 hash and compares it against the value recorded at intake. The result is:
+Before generating the final HTML report, AIFT re-computes the SHA-256 hash and compares it against the value recorded at intake. In multi-image cases, each image is verified independently. The result per image is:
 
 - **PASS** — Hash matches. Evidence has not been modified since intake.
 - **FAIL** — Hash mismatch. Evidence may have been altered, or the file was moved/replaced.
 - **SKIPPED** — Hashing was disabled at intake. No verification is performed.
 
-The verification result is recorded in the audit log (`hash_verification` action) and displayed in the generated report.
+The verification result is recorded in the audit log (`hash_verification` action) and displayed in the generated report. Multi-image reports show a verification badge for each image, labeled with the image name.
 
 ### Implementation
 
@@ -62,6 +62,8 @@ The following action types are defined in `app/audit.py`:
 | Action | When It Is Logged |
 |--------|-------------------|
 | `case_created` | A new case directory is initialized |
+| `image_added` | A new image slot is created in a multi-image case |
+| `image_deleted` | An image is removed from a multi-image case |
 | `evidence_intake` | Evidence file is loaded and hashed |
 | `image_opened` | Dissect successfully opens the disk image |
 | `parsing_started` | Artifact parsing begins |

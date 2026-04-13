@@ -70,7 +70,7 @@ AIFT offers two ways to provide evidence:
 
 ### Upload Mode (default)
 - Drag-and-drop files into the browser upload area.
-- Files are copied into the case's `evidence/` directory.
+- Files are copied into the case's evidence directory (under `images/<image_id>/evidence/` in multi-image cases).
 - Best for smaller evidence files that can be transferred quickly.
 
 ### Path Mode
@@ -80,6 +80,10 @@ AIFT offers two ways to provide evidence:
 - Also use Path Mode for directory-based evidence (KAPE output, triage packages, etc.).
 
 The maximum upload size is controlled by `evidence.large_file_threshold_mb` in `config.yaml` or via Settings → Advanced → Evidence Size Threshold. The default is `0` (unlimited). When set to a positive value, uploads exceeding the threshold are rejected with a suggestion to use path mode.
+
+### Multi-Image Evidence
+
+AIFT supports loading multiple evidence sources into a single case. Click **Add Image** on the evidence page to add additional image forms. Each image is configured independently (upload or path mode) and processed separately during intake. This allows you to analyze, for example, a workstation image, a server image, and a domain controller image as part of the same investigation with cross-system correlation. See [[Multi-Image Analysis|Multi-Image-Analysis]] for details.
 
 ---
 
@@ -94,4 +98,6 @@ When evidence is submitted (via either mode), AIFT performs the following steps:
 5. **Artifact discovery**: Dissect probes the image for available forensic artifacts. Only artifacts present in the image are shown as selectable.
 6. **Audit logging**: The intake action, file hashes, and metadata are logged to the case's `audit.jsonl` with UTC timestamps.
 
-Before report generation, the evidence hash is re-verified against the intake hash to confirm evidence integrity. The verification result (PASS/FAIL/SKIPPED) is included in the final report.
+In multi-image cases, each image goes through these steps independently. Per-image metadata and hashes are stored in `images/<image_id>/metadata.json`.
+
+Before report generation, the evidence hash is re-verified against the intake hash for each image to confirm evidence integrity. The verification result (PASS/FAIL/SKIPPED) is included in the final report per image.

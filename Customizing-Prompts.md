@@ -11,7 +11,8 @@ All AI prompts in AIFT are plain Markdown files stored in the `prompts/` directo
 | `system_prompt.md` | Forensic analyst persona and rules | Every AI call (analysis, summary, and chat) |
 | `artifact_analysis.md` | Full artifact analysis template | Per-artifact analysis when token budget allows statistics |
 | `artifact_analysis_small_context.md` | Compact artifact analysis template | Per-artifact analysis when `ai_max_tokens` < `shortened_prompt_cutoff_tokens` |
-| `summary_prompt.md` | Cross-artifact correlation template | After all individual artifact analyses complete |
+| `summary_prompt.md` | Cross-artifact correlation template | After all individual artifact analyses complete (per image in multi-image cases) |
+| `cross_image_prompt.md` | Cross-system correlation template | After all per-image summaries complete (multi-image cases only) |
 | `chunk_merge.md` | Hierarchical merge template | When chunked analysis needs to combine multiple chunk findings |
 | `compress_findings.md` | Findings compression template | During chat when per-artifact findings exceed 80% of the token budget |
 
@@ -70,6 +71,22 @@ Used after all individual artifact analyses to generate the cross-artifact summa
 | `{{per_artifact_findings}}` | All individual artifact analysis results |
 
 **Edit this file** to change how the AI correlates and summarizes findings across artifacts.
+
+### cross_image_prompt.md
+
+Used in multi-image cases after all per-image summaries are generated. This template drives the cross-system correlation analysis. Placeholders:
+
+| Placeholder | Content |
+|-------------|---------|
+| `{{investigation_context}}` | User's investigation description |
+| `{{image_metadata_table}}` | Markdown table of all systems: image ID, label, hostname, OS, domain, IPs |
+| `{{per_image_summaries}}` | All per-image executive summaries, separated by horizontal rules |
+
+The AI is instructed to produce a structured cross-system analysis covering: cross-system executive summary, cross-system connections, multi-system timeline, patient zero assessment, shared IOCs, scope assessment, and gaps/recommendations.
+
+**Edit this file** to change what the AI focuses on during cross-system correlation, add custom sections, or adjust the output structure.
+
+The filled prompt (template + data) is saved as `cross_image_correlation.md` in the case's `prompts/` directory for audit purposes.
 
 ### chunk_merge.md
 
@@ -177,7 +194,8 @@ Every prompt sent to the AI during analysis is saved to `cases/<uuid>/prompts/` 
 **Saved prompt files include:**
 
 - `artifact_{key}.md` — One per analyzed artifact, saved immediately before the AI call
-- `cross_artifact_summary.md` — The summary prompt
+- `cross_artifact_summary.md` — The summary prompt (per image in multi-image cases)
+- `cross_image_correlation.md` — The cross-system correlation prompt (multi-image cases only)
 - Chunk and merge prompts during chunked analysis
 
 This audit trail enables full reproducibility — you can review exactly what the AI was asked for every analysis step.

@@ -6,6 +6,8 @@ Artifact profiles are JSON presets that define which forensic artifacts to parse
 
 On the artifact selection step of the wizard, you can load a profile to pre-fill the artifact checkboxes. The profile sets both **which artifacts** are selected and **their processing mode** (parse and analyze with AI, or parse only).
 
+In multi-image cases, profiles are applied to the currently active image tab. Use **Apply Recommended to All** or **Apply Current Selection to All** to propagate selections across all images. See [[Multi-Image Analysis|Multi-Image-Analysis]] for details on per-image artifact selection.
+
 ### Loading a Profile
 
 Use `GET /api/artifact-profiles` to retrieve all available profiles (built-in and custom). In the UI, profiles appear in a dropdown — selecting one applies its artifact selections.

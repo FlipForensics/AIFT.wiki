@@ -4,11 +4,13 @@
 
 # AIFT — AI Forensic Triage
 
-AIFT automates Windows and Linux forensic triage analysis of disk images using AI. Upload an E01, VMDK, VHD, raw image, or archive, select which artifacts to parse, and receive an AI-generated forensic report — all from a local web interface, with no external services required. AIFT automatically detects the OS type and presents the appropriate artifact set. Built for incident responders who need fast answers, and simple enough for non-forensic team members to operate.
+AIFT automates Windows and Linux forensic triage analysis of disk images using AI. Upload one or more E01, VMDK, VHD, raw images, or archives, select which artifacts to parse, and receive an AI-generated forensic report — all from a local web interface, with no external services required. AIFT automatically detects the OS type per image and presents the appropriate artifact set. Analyze multiple systems in a single case with cross-system correlation to identify lateral movement, shared IOCs, and incident timelines across hosts.
+
+Built for incident responders who need fast answers, and simple enough for non-forensic team members to operate.
 
 | | |
 |---|---|
-| **Version** | 1.4.1 |
+| **Version** | 1.5 |
 | **License** | [AGPL-3.0](https://github.com/FlipForensics/AIFT/blob/main/LICENSE) |
 | **GitHub** | [github.com/FlipForensics/AIFT](https://github.com/FlipForensics/AIFT) |
 
@@ -33,4 +35,4 @@ Auto-generated code reference documentation is available at:
 
 ---
 
-> This wiki documents AIFT as of version 1.3.
+> This wiki documents AIFT as of version 1.5.
