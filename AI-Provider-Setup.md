@@ -17,12 +17,18 @@ AIFT supports four AI backends. All configuration is done through the in-app set
 
 ---
 
+## Live Progress (Streaming)
+
+All four providers stream live progress in the GUI during analysis: partial answer and reasoning text appear in real time as the model generates them, and cancelling an in-progress analysis stops the stream immediately rather than running to completion. Provider-specific behavior (for example how OpenAI inlines CSV data while streaming instead of uploading it via the Responses API) is covered in each provider's section below.
+
+---
+
 ## Claude (Anthropic)
 
 | Setting | Value |
 |---------|-------|
 | API key | Get from [console.anthropic.com](https://console.anthropic.com) |
-| Default model | `claude-opus-4-6` |
+| Default model | `claude-opus-4-8` |
 | File attachment | Supported (CSV sent as content block) |
 | Request timeout | 600 seconds |
 
@@ -39,9 +45,11 @@ AIFT supports four AI backends. All configuration is done through the in-app set
 | Setting | Value |
 |---------|-------|
 | API key | Get from [platform.openai.com](https://platform.openai.com) |
-| Default model | `gpt-5.4` |
+| Default model | `gpt-5.5` |
 | File attachment | Supported (via Responses API) |
 | Request timeout | 600 seconds |
+
+During analysis with live progress (the GUI's streaming view), the OpenAI provider streams partial answer and reasoning text as it is generated. In this streamed mode, CSV artifact data is inlined into the prompt instead of being uploaded via the Responses API, so partial output stays visible. When no live progress is requested, the Responses API attachment path is used.
 
 **Setup:**
 1. Create an account at [platform.openai.com](https://platform.openai.com) and generate an API key.
@@ -56,7 +64,7 @@ AIFT supports four AI backends. All configuration is done through the in-app set
 | Setting | Value |
 |---------|-------|
 | API key | Get from [platform.moonshot.ai](https://platform.moonshot.ai) |
-| Default model | `kimi-k2-turbo-preview` |
+| Default model | `kimi-k2.6` |
 | Default base URL | `https://api.moonshot.ai/v1` |
 | File attachment | Supported (via Responses API) |
 | Request timeout | 600 seconds |
@@ -122,7 +130,7 @@ If the test fails, check your API key, model name, and (for local models) that t
 
 ## Environment Variables
 
-API keys can be set via environment variables instead of (or in addition to) the settings UI. Environment variables take highest precedence and override any values in `config.yaml`.
+API keys can be set via environment variables instead of (or in addition to) the settings UI. Environment variables take highest precedence and override any values in `config/config.yaml`.
 
 | Variable | Provider |
 |----------|----------|
@@ -137,18 +145,18 @@ export OPENAI_API_KEY="sk-..."
 export MOONSHOT_API_KEY="sk-..."
 ```
 
-The precedence order is: environment variables > `config.yaml` > hardcoded defaults.
+The precedence order is: environment variables > `config/config.yaml` > hardcoded defaults.
 
 ---
 
 ## How Chunking Works
 
-When an artifact's CSV data exceeds the AI model's context budget, AIFT automatically handles it:
+When an artifact's CSV data exceeds the AI model's context budget, AIFT automatically handles it. The same chunking path is used if a provider cannot use CSV file attachments and would otherwise inline a too-large attachment:
 
 1. **Split**: The CSV is divided into row-boundary-aligned chunks, each retaining the original header row, sized to fit within the context window.
 2. **Analyze**: Each chunk is sent to the AI as an independent analysis request, producing per-chunk findings.
 3. **Merge**: Per-chunk findings are hierarchically merged — grouped into batches that fit the context window, then merged by the AI into combined results. This process repeats in rounds until a single consolidated analysis remains.
 
-This ensures **every row is analyzed** regardless of dataset size or model context window.
+This ensures **every retained row is analyzed** regardless of dataset size, model context window, or inline-vs-attachment provider mode.
 
-The maximum number of merge rounds before fallback can be configured via **Max Merge Rounds** in Advanced settings (default: 5). If the merge does not converge within this limit, the best partial merge is used with a note that the limit was reached.
+The maximum number of merge rounds before fallback can be configured via **Max Merge Rounds** in Advanced settings (default: 5). If the merge does not converge within this limit, or a merge batch would not fit the input token budget, AIFT concatenates the remaining partial findings into a fallback merge prompt, caps oversized findings if needed, and sends one final fallback merge request instead of failing the artifact. Any truncation is surfaced as a visible warning and an audit entry.

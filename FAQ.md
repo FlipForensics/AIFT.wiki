@@ -4,7 +4,7 @@
 
 ### Is my evidence modified during analysis?
 
-**No.** AIFT never writes to or modifies evidence files. The Dissect framework opens disk images in read-only mode. Integrity is verified through a SHA-256 + MD5 hash chain: hashes are computed on intake and re-verified before report generation. The report shows a PASS/FAIL result for this verification. Hashing can optionally be disabled in Settings → Advanced for faster intake of large images, in which case the report shows SKIPPED.
+**No.** AIFT never writes to or modifies evidence files. The Dissect framework opens disk images in read-only mode. Integrity is verified through a SHA-256 + MD5 hash chain: hashes are computed on intake and re-verified before report generation. Reports show PASS, FAIL, SKIPPED, or UNAVAILABLE. SKIPPED means hashing was disabled in Settings → Advanced; UNAVAILABLE means verification could not be performed.
 
 ---
 
@@ -12,7 +12,7 @@
 
 **It depends on your AI provider.**
 
-- **Claude, OpenAI, or Kimi:** Parsed artifact data (CSV excerpts) is sent to the provider's API servers for analysis. The original disk image is never sent — only extracted and filtered artifact records.
+- **Claude, OpenAI, or Kimi:** Parsed artifact data is sent to the provider's API servers for analysis. The original disk image is never sent. AI-bound data may be column-projected, deduplicated, and narrowed by the optional AI Date Filter, which applies to every artifact selected for AI analysis.
 - **Local model (Ollama, LM Studio, vLLM):** Everything stays on your machine. No data leaves your network. Set `ai.provider` to `local` for fully offline operation.
 
 Choose your provider based on the sensitivity of the evidence.
@@ -39,7 +39,7 @@ Python 3.9 and earlier lack required language features. Python 3.14+ is not yet 
 
 ### Can I analyze Linux or macOS disk images?
 
-**Linux is fully supported.** AIFT automatically detects the OS type when the image is opened and presents the appropriate artifact set — 25 Windows artifacts or 19 Linux artifacts. Linux support covers shell history (bash, zsh, fish), authentication logs (wtmp, btmp, lastlog), user/group accounts, sudoers, syslog, systemd journal, cron jobs, systemd services, SSH keys, package history, and network interfaces. Each Linux artifact has dedicated forensic analysis prompts.
+**Linux is fully supported.** AIFT automatically detects the OS type when the image is opened and presents the appropriate artifact set. The current prompt-backed registry exposes 60 Windows artifact entries and 44 Linux artifact entries. Linux support covers shell history, authentication data, user and group accounts, sudoers, logs, services, SSH data, package history, network artifacts, process data, and user activity artifacts. Each Linux artifact has dedicated forensic analysis prompts.
 
 **macOS is not currently supported.** The Dissect framework supports macOS, but AIFT's artifact selection and AI prompts have not yet been built for macOS forensics.
 
@@ -83,8 +83,8 @@ cases/<uuid>/
 │       ├── evidence/    # Uploaded evidence files
 │       ├── parsed/      # Parsed artifact CSV files
 │       └── metadata.json
-├── prompts/             # Every prompt sent to the AI
-└── reports/             # Generated HTML report
+├── prompts/             # Saved primary analysis prompts
+└── reports/             # Generated HTML and JSON reports
 ```
 
 **Multi-image case:**
@@ -106,7 +106,7 @@ cases/<uuid>/
 └── reports/
 ```
 
-No database is used. All data is in CSV, JSON, and JSONL files on disk.
+Analysis-input CSVs produced after filtering, projection, and deduplication are written to `parsed_deduplicated/` next to the source `parsed/` directory. No database is used. All data is in CSV, JSON, and JSONL files on disk.
 
 ---
 
@@ -126,6 +126,8 @@ No database is used. All data is in CSV, JSON, and JSONL files on disk.
 
 **Use path mode.** Instead of uploading through the browser, select the local path option in the evidence step and enter the filesystem path to your E01, ZIP, or directory. AIFT reads the evidence directly from disk without copying it, which is faster and avoids browser upload size limits.
 
+If you have a folder containing multiple images or triage packages, use **Scan Directory** beneath the case name. It scans only the folder path you enter, shows the discovered targets, and creates one local-path image card per target.
+
 You can also set a maximum upload size via Settings → Advanced → Evidence Size Threshold (GB). The default is `0` (unlimited). When set to a positive value, uploads exceeding the threshold are rejected with a suggestion to use path mode.
 
 ---
@@ -139,4 +141,4 @@ git pull
 pip install -r requirements.txt
 ```
 
-Your existing `config.yaml` will be preserved — new default settings are merged automatically on startup. Case data in `cases/` is not affected by updates.
+Your existing `config/config.yaml` will be preserved — new default settings are merged automatically on startup. Case data in `cases/` is not affected by updates.

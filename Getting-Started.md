@@ -19,13 +19,15 @@ Each image form lets you choose one of two modes:
 
 **Upload File** (default) -- Drag and drop files onto the dropzone or click to browse. You can select multiple files at once (required for split image segments like `.E01` + `.E02`). Supported formats include:
 
-- **EWF (EnCase):** `.E01` through `.E09`, `.Ex01`, `.S01`, `.L01`
+- **EWF (EnCase):** `.E01` through `.E99`, `.Ex01`, `.S01`, `.L01`. For split sets that continue past `.E99` (`.EAA` and beyond), use Local Path or Scan Directory mode.
 - **Raw images:** `.dd`, `.img`, `.raw`, `.bin`, `.iso`, `.000` through `.999`
 - **Virtual machine disks:** `.vmdk`, `.vhd`, `.vhdx`, `.vdi`, `.qcow2`, and associated VM config files (`.vmx`, `.vbox`, `.ovf`, `.ova`, etc.)
 - **Proprietary:** `.asdf`, `.asif`, `.ad1`
-- **Archives:** `.zip`, `.7z`, `.tar`, `.tar.gz`, `.tar.bz2`
+- **Archives:** `.zip`, `.7z`, `.tar`, `.tar.gz`
 
 **Local Path** -- For large evidence files (over ~2 GB) where uploading through the browser is impractical, enter the file or directory path directly. AIFT reads the evidence in-place in read-only mode; it is never modified.
+
+**Scan Directory** -- Beneath the case name, enter an absolute local folder path and click **Scan Directory**. AIFT scans that folder with the same Dissect-aware discovery used by automation mode, shows progress and discovered targets, and creates one Local Path image card per target. This is separate from **Add Image**: Add Image creates a blank one-for-one evidence form, while Scan Directory scans only the folder path entered in the scan panel.
 
 ### Adding Multiple Images
 
@@ -42,10 +44,11 @@ Images are numbered automatically and renumbered when added or removed. You can 
 After submitting, AIFT processes each image:
 
 1. Computes **SHA-256** and **MD5** hashes of the evidence file (displayed as "N/A" for directories), unless hashing is disabled in Settings → Advanced.
-2. Opens the image with the **Dissect** framework.
-3. Extracts **image metadata**: hostname, operating system, domain, IP addresses, and timezone.
-4. Scans for **available artifacts** to populate the selection checklist in the next step.
-5. Logs everything to the case's append-only audit trail.
+2. Extracts archives when needed and resolves the extracted target with Dissect-aware discovery before extension-based fallback.
+3. Opens the image or triage package with the **Dissect** framework.
+4. Extracts **image metadata**: hostname, operating system, domain, IP addresses, and timezone.
+5. Scans for **parseable artifacts** to populate the selection checklist in the next step.
+6. Logs everything to the case's append-only audit trail.
 
 A progress bar with elapsed time is shown during this process. Once complete, a metadata summary card appears for each image showing hostname, OS, and the SHA-256 hash, and the wizard advances to Step 2.
 
@@ -55,137 +58,35 @@ A progress bar with elapsed time is shown during this process. Once complete, a 
 
 ### Artifact Selection
 
-AIFT presents OS-specific artifacts based on the detected image type: **25 Windows artifacts** organized into 8 categories, or **19 Linux artifacts** organized into 6 categories. Each artifact has a checkbox and a mode dropdown:
+AIFT presents the primary OS-specific artifact checklist based on the detected image type. The current prompt-backed registry exposes **60 Windows artifact entries** and **44 Linux artifact entries**. Any parser-registered artifacts that are not part of the primary checklist appear in a collapsible **Advanced** section, grouped by artifact category. Each artifact has a checkbox and a mode dropdown:
 
 - **Parse and use in AI** -- Parse the artifact and include it in AI analysis (default).
 - **Parse only** -- Parse the artifact to CSV but exclude it from AI analysis.
 
-Artifacts not found in the evidence image are grayed out and disabled.
-
-#### Windows Artifacts
-
-##### Persistence (4)
-| Artifact | Key |
-|---|---|
-| Run/RunOnce Keys | `runkeys` |
-| Scheduled Tasks | `tasks` |
-| Services | `services` |
-| WMI Persistence | `cim` |
-
-##### Execution (5)
-| Artifact | Key |
-|---|---|
-| Shimcache | `shimcache` |
-| Amcache | `amcache` |
-| Prefetch | `prefetch` |
-| BAM/DAM | `bam` |
-| UserAssist | `userassist` |
-
-##### Event Logs (2)
-| Artifact | Key |
-|---|---|
-| Windows Event Logs | `evtx` |
-| Defender Logs | `defender.evtx` |
-
-##### File System (3)
-| Artifact | Key |
-|---|---|
-| MFT | `mft` |
-| USN Journal | `usnjrnl` |
-| Recycle Bin | `recyclebin` |
-
-##### User Activity (4)
-| Artifact | Key |
-|---|---|
-| Browser History | `browser.history` |
-| Browser Downloads | `browser.downloads` |
-| PowerShell History | `powershell_history` |
-| Activities Cache | `activitiescache` |
-
-##### Network (2)
-| Artifact | Key |
-|---|---|
-| SRUM Network Data | `sru.network_data` |
-| SRUM Application | `sru.application` |
-
-##### Registry (3)
-| Artifact | Key |
-|---|---|
-| Shellbags | `shellbags` |
-| USB History | `usb` |
-| MUIcache | `muicache` |
-
-##### Security (2)
-| Artifact | Key |
-|---|---|
-| SAM Users | `sam` |
-| Defender Quarantine | `defender.quarantine` |
-
-#### Linux Artifacts
-
-##### Persistence (2)
-| Artifact | Key |
-|---|---|
-| Cron Jobs | `cronjobs` |
-| Systemd Services | `services` |
-
-##### Shell History (4)
-| Artifact | Key |
-|---|---|
-| Bash History | `bash_history` |
-| Zsh History | `zsh_history` |
-| Fish History | `fish_history` |
-| Python History | `python_history` |
-
-##### Authentication (6)
-| Artifact | Key |
-|---|---|
-| Login Records (wtmp) | `wtmp` |
-| Failed Logins (btmp) | `btmp` |
-| Last Login Records | `lastlog` |
-| User Accounts | `users` |
-| Groups | `groups` |
-| Sudoers Config | `sudoers` |
-
-##### Network (1)
-| Artifact | Key |
-|---|---|
-| Network Interfaces | `network.interfaces` |
-
-##### Logs (3)
-| Artifact | Key |
-|---|---|
-| Syslog | `syslog` |
-| Systemd Journal | `journalctl` |
-| Package History | `packagemanager` |
-
-##### SSH (2)
-| Artifact | Key |
-|---|---|
-| SSH Authorized Keys | `ssh.authorized_keys` |
-| SSH Known Hosts | `ssh.known_hosts` |
+Artifacts that are not parseable for the evidence image are grayed out and disabled. Parseable artifacts may still produce zero records. See [[Supported Artifacts|Supported-Artifacts]] for the current artifact key list.
 
 ### Multi-Image Artifact Tabs
 
-When multiple images are loaded, the artifact selection step switches to a **tabbed interface**. Each tab corresponds to one image and shows OS-specific artifacts for that image. Click a tab to switch between images and configure artifacts independently.
+When multiple images are loaded, the artifact selection step switches to a **tabbed interface**. Each tab corresponds to one image and shows OS-specific artifacts for that image, including any parseable **Advanced** artifacts grouped by category. Click a tab to switch between images and configure artifacts independently.
 
 Two bulk operations are available for multi-image cases:
 
 - **Apply Recommended to All** -- Applies the built-in Recommended profile to every image's artifact panel.
-- **Apply Current Selection to All** -- Copies the active tab's artifact selections to all other image panels. OS-specific artifacts that don't exist in a target image are left unchanged.
+- **Apply Current Selection to All** -- Copies the active tab's checked state and mode only to artifacts with the same display identity: artifact key, OS/category, and visible label. This preserves mixed Windows/Linux artifacts that share a key but represent different artifacts, such as Windows **Services** and Linux **Systemd Services**; non-matching target artifacts are left unchanged.
 
 ### Presets and Profiles
 
-- **Recommended** -- Click to load a built-in quick-triage profile. For Windows images, this selects 21 of 25 artifacts in "Parse and use in AI" mode, excluding MFT, USN Journal, Windows Event Logs, and Defender Logs. For Linux images, all 19 artifacts are included. Large-dataset artifacts can still be selected manually in "Parse only" mode.
+- **Recommended** -- Click to load the built-in quick-triage profile — a lean, high-signal core of 17 Windows and 35 Linux artifacts. Loading it shows an advisory reminding you to also pick artifacts for your own investigation, since many valuable but high-volume artifacts are left out by default. A couple of sensitive Linux artifacts default to "Parse only" so they produce CSV output without being sent to AI unless you change the mode.
+- **All** -- Click to load every registered artifact in "Parse and use in AI" mode.
 - **Clear All** -- Uncheck all artifacts.
 - **Save Profile** -- Save your current selection as a named profile for reuse.
 - **Load Profile** -- Load a previously saved profile from the dropdown.
 
-Profile names must be 1--64 characters (alphanumeric, spaces, dots, underscores, hyphens). The name "recommended" is reserved.
+Profile names must be 1--64 characters (alphanumeric, spaces, dots, underscores, hyphens). The names "recommended" and "all" are reserved.
 
 ### Date Range Filter (Optional)
 
-Set a **begin date** and **end date** to narrow AI analysis of large, time-based artifacts (MFT, EVTX). This filter applies only to AI analysis context, not to parsing -- all records are always parsed to CSV. A configurable buffer (default +/- 7 days) is applied around your date range. Leave both fields empty to analyze all records.
+Set a **begin date** and **end date** to narrow AI analysis for every artifact selected for AI. This filter applies only to AI analysis context, not to parsing. Parsed CSVs preserve all rows by default, but a positive `analysis.artifact_csv_row_limit` intentionally caps parsed CSV output first. A 7-day buffer is applied before and after your selected range, and rows without parseable timestamps are kept. Leave both fields empty to analyze all records.
 
 Click **"Parse Selected"** to proceed.
 
@@ -201,14 +102,14 @@ For single-image cases, the UI shows:
 
 - An **overall progress bar** (percentage of artifacts completed).
 - A **per-artifact table** with columns for artifact name, status, and record count.
-- Status progression: **Waiting** -> **Parsing** -> **Completed** or **Failed**.
+- Status progression: **Waiting** -> **Parsing** -> **Completed** or **Failed**. Recoverable Dissect warnings set a **Warning** status on the affected artifact row and display the warning message while parsing continues; warning output is capped at 50 messages per parse run, with a summary line when more were suppressed.
 - Record counts update in real time as rows are streamed to CSV.
 
 ### Multi-Image Progress
 
 For multi-image cases, each image gets its own **progress section** with:
 
-- An image header showing the label and current status (Parsing / Completed / Failed).
+- An image header showing the label and current status (Parsing / Warning / Completed / Failed).
 - A per-artifact table within each image section.
 - An overall progress bar aggregating completion across all images and artifacts.
 
@@ -224,7 +125,9 @@ Individual artifact failures do **not** halt the overall process. The failed art
 
 Click **"Cancel Parsing"** to abort. The wizard stays on Step 3 so you can adjust your selection and retry.
 
-Once all artifacts are parsed, the wizard **auto-advances** to Step 4.
+Once at least one selected artifact produces usable parsed CSV output, the wizard **auto-advances** to Step 4. If every selected artifact fails, AIFT marks parsing as failed with "No requested artifacts produced usable parsed output." If parsing succeeds but the selected artifacts produce no records to analyze, AIFT stays on Step 3, clears the analysis selection, and shows a no-records message so you can adjust the selection and retry. In multi-image cases, images without usable CSVs are excluded from the analysis snapshot; analysis can continue when at least one image has usable output.
+
+After parsing completes, the artifact choices used for that parse become the analysis snapshot. If you return to Step 2 and change artifact checkboxes, per-artifact modes, profiles, or multi-image bulk selections, AIFT marks the parse out of date and blocks analysis until you click **Restart Parsing**.
 
 ---
 
@@ -250,20 +153,20 @@ The current AI provider is shown below the text area (e.g., "AI provider: claude
 Click **"Run Analysis"**. AIFT sends each artifact marked "Parse and use in AI" to the configured AI provider with:
 
 - A forensic analysis system prompt (enforcing citation of evidence, confidence ratings, and no fabrication).
-- Filtered and sampled artifact data (statistics, anomaly-flagged rows, and a representative sample -- not the entire CSV).
+- Selected-column, deduplicated artifact data. If the AI Date Filter was set, this data is narrowed by that range plus the 7-day buffer; otherwise all selected rows are included. Large retained datasets are chunked across multiple AI calls rather than sampled or truncated.
 - Your investigation context.
 
 Results stream in via SSE:
 
 - **Per-artifact analysis cards** appear in real time with markdown-formatted findings. In multi-image cases, cards are grouped under their respective image headers.
-- **Thinking blocks** (Claude-specific extended reasoning) are displayed if the model provides them.
+- **Reasoning / thinking output** is shown in a collapsible **Reasoning** panel when the selected provider streams it, including Claude thinking, OpenAI-compatible reasoning fields, or local model `<think>` / `<reasoning>` blocks. Answer/finding text remains separate.
 - **Per-image executive summaries** are generated after all artifacts for each image complete.
 - **Cross-system correlation** (multi-image only) is generated after all per-image summaries, identifying lateral movement, shared IOCs, and a multi-system timeline.
 - The **model name and provider** are shown with the results.
 
 ### Cancel Button
 
-Click **"Cancel Analysis"** to abort. The wizard stays on Step 4 for retry.
+Click **"Cancel Analysis"** to abort. The wizard stays on Step 4 for retry. Starting or cancelling a new analysis invalidates outputs from any previous analysis for that case, including prior `analysis_results.json`, generated reports, and chat history. If the new run is cancelled or fails before producing current results, report downloads and chat remain unavailable until analysis completes successfully again.
 
 Once analysis completes, the wizard **auto-advances** to Step 5.
 
@@ -281,11 +184,12 @@ Below the summary, each artifact has a **collapsible details card** (the first i
 
 ### Evidence Integrity
 
-The report includes evidence metadata (hostname, OS, domain, IPs) and **hash verification**. AIFT re-computes the SHA-256 hash of the original evidence file and compares it against the hash recorded at intake. The result is shown as **PASS** (hashes match), **FAIL** (evidence was modified), or **SKIPPED** (hashing was disabled in Settings → Advanced). In multi-image cases, each image is verified independently.
+The report includes evidence metadata (hostname, OS, domain, IPs) and **hash verification**. AIFT re-computes SHA-256 when integrity data is available and compares it against the hash recorded at intake. The result is shown as **PASS** (hashes match), **FAIL** (hash mismatch), **SKIPPED** (hashing was disabled in Settings → Advanced), or **UNAVAILABLE** (verification could not be performed). In multi-image cases, each image is verified independently.
 
 ### Downloads
 
-- **Download Report (HTML)** -- Generates a self-contained HTML forensic report with all CSS inlined. The report includes: case metadata, evidence hashes, hash verification result, investigation context, per-artifact findings, executive summary (and cross-system analysis for multi-image cases), and the complete audit log. The report can be opened in any browser as a standalone file.
+- **Download Report (HTML)** -- Generates a self-contained HTML forensic report with all CSS inlined. The report includes: case metadata, evidence hashes, hash verification result, investigation context, processing notes when present, per-artifact findings, executive summary (and cross-system analysis for multi-image cases), and the complete audit log. The report can be opened in any browser as a standalone file.
+- **JSON Report** -- Report generation also writes a machine-readable JSON companion report for integrations and API use.
 - **Download CSVs (ZIP)** -- Bundles all parsed artifact CSVs into a ZIP archive. Multi-image cases organize CSVs into subdirectories by image label.
 
 ### Chat with AI
@@ -301,7 +205,7 @@ Click **"New Analysis"** to return to Step 1 and begin a new case.
 ## Tips
 
 - **Start with the Recommended profile** if you are unsure which artifacts to select. It covers the most useful artifacts while keeping AI context manageable.
-- **Use the date range filter** when you know the approximate timeframe of the incident. This focuses the AI analysis on relevant records.
+- **Use the date range filter** when you know the approximate timeframe of the incident. It applies to every artifact selected for AI analysis while preserving full parsed CSV output.
 - **Be specific in your investigation context.** The more detail you provide (dates, IOCs, hypotheses), the more targeted and useful the AI analysis will be.
 - **Parse-only mode** is useful for high-volume artifacts like MFT and full Windows Event Logs. You get the CSV export for manual review without consuming AI context window budget.
 - **Check the hash verification** in the results. A PASS confirms the evidence was not altered during analysis. If it shows SKIPPED, hashing was disabled in Settings → Advanced.

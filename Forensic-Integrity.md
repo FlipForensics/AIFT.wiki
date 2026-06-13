@@ -16,23 +16,28 @@ Evidence integrity is verified through a dual-hash chain:
 
 ### On Intake
 
-When evidence is first loaded, AIFT computes **SHA-256** and **MD5** digests in a single streaming pass (4 MiB chunks) over the evidence file. Both hashes and the file size in bytes are recorded in the audit log under the `evidence_intake` action. In multi-image cases, hashes are computed independently for each image.
+When evidence is first loaded, AIFT computes **SHA-256** and **MD5** digests in a single streaming pass (4 MiB chunks) over the evidence descriptor's `files_to_hash`. Direct file evidence hashes that file. Split EWF/raw evidence hashes each validated segment and stores per-file entries in `evidence_file_hashes`. Archive evidence is verified as the original archive container even when Dissect analyzes an extracted target. Directory-only evidence remains `N/A (directory)`. In multi-image cases, hashes are computed independently for each image.
 
-> **Optional:** Hashing can be disabled in **Settings → Advanced** by unchecking **Compute Evidence Hashes**. This speeds up intake for very large images but skips integrity verification. When hashing is skipped, the report shows a **SKIPPED** badge instead of PASS/FAIL, and the audit log records the skipped status.
+> **Optional:** Hashing can be disabled in **Settings → Advanced** by unchecking **Compute Evidence Hashes**. This speeds up intake for very large images but skips integrity verification. When hashing is skipped, the report shows a **SKIPPED** badge instead of PASS/FAIL, and the audit log records the skipped status. Headless runs (CLI, REST automation, MCP) honor the same `evidence.compute_hashes` setting by default; an explicit `skip_hashing` (or `--skip-hashing` / `--no-skip-hashing`) choice on the run overrides it.
 
 ### Before Report Generation
 
-Before generating the final HTML report, AIFT re-computes the SHA-256 hash and compares it against the value recorded at intake. In multi-image cases, each image is verified independently. The result per image is:
+Before generating the final HTML/JSON reports, AIFT re-computes SHA-256 for stored `evidence_file_hashes` entries when present; otherwise it falls back to the evidence source path. In multi-image cases, each image is verified independently. The result per image is:
 
 - **PASS** — Hash matches. Evidence has not been modified since intake.
-- **FAIL** — Hash mismatch. Evidence may have been altered, or the file was moved/replaced.
+- **FAIL** — Re-verified SHA-256 did not match the intake SHA-256.
 - **SKIPPED** — Hashing was disabled at intake. No verification is performed.
+- **UNAVAILABLE** — Hash verification could not be performed, such as directory/non-file evidence, missing intake hash/path, missing evidence file, or a verification error.
 
 The verification result is recorded in the audit log (`hash_verification` action) and displayed in the generated report. Multi-image reports show a verification badge for each image, labeled with the image name.
 
+### Evidence Replacement Rollback
+
+When replacing image evidence, AIFT stages the new evidence outside the active evidence directory and commits it only after stale parsed, analysis, chat, and report outputs are cleaned. If replacement fails after cleanup starts, previous evidence is restored, parsed/analysis state is invalidated, and the failure is recorded as `evidence_replacement_failed`.
+
 ### Implementation
 
-- `app/hasher.py` — `compute_hashes()` produces `{sha256, md5, size_bytes}`. `verify_hash()` re-computes SHA-256 and compares against a stored value.
+- `app/utils/hasher.py` — `compute_hashes()` produces `{sha256, md5, size_bytes}`. `verify_hash()` re-computes SHA-256 and compares against a stored value.
 - Streaming with 4 MiB chunks keeps memory bounded even for multi-gigabyte images.
 - An optional progress callback supports UI feedback during long hash operations.
 
@@ -57,34 +62,44 @@ Each record contains:
 
 ### Action Types
 
-The following action types are defined in `app/audit.py`:
+The following action types are defined in `app/logging/audit.py`:
 
 | Action | When It Is Logged |
 |--------|-------------------|
 | `case_created` | A new case directory is initialized |
 | `image_added` | A new image slot is created in a multi-image case |
 | `image_deleted` | An image is removed from a multi-image case |
-| `evidence_intake` | Evidence file is loaded and hashed |
+| `evidence_intake` | Evidence is loaded and hashed; also logged with N/A placeholder hashes when hashing is skipped or the evidence is a directory |
+| `evidence_intake_file_hashed` | Headless automation hashed one evidence source file |
+| `evidence_replacement_failed` | Evidence replacement failed before commit; details record the stage, whether parsed outputs were invalidated, and whether stale output files may remain unused on disk |
 | `image_opened` | Dissect successfully opens the disk image |
 | `parsing_started` | Artifact parsing begins |
+| `parse_startup_failed` | Parsing failed while preparing the parsing workspace before artifact parsing began |
 | `parsing_completed` | Artifact parsing finishes successfully |
-| `parsing_failed` | An artifact fails to parse |
+| `parsing_failed` | An artifact fails to parse, or a parse run fails at runtime before completion |
+| `parsing_cancelled` | Artifact parsing was cancelled before completion |
 | `parsing_capped` | Parsing output was capped (e.g., row limit reached) |
 | `analysis_started` | AI analysis begins for an artifact |
+| `analysis_startup_failed` | Analysis failed while preparing the analysis workspace before AI analysis began |
 | `analysis_completed` | AI analysis finishes for an artifact |
 | `citation_validation` | Post-analysis citation spot-check results |
 | `artifact_ai_projection` | Columns were filtered before sending to AI |
 | `artifact_ai_projection_warning` | Column filter config referenced missing columns |
 | `artifact_deduplicated` | Duplicate rows removed from artifact data |
-| `inline_csv_truncated` | CSV data was truncated to fit token budget |
+| `inline_csv_truncated` | Legacy action retained for old logs; current artifact analysis chunks oversized CSV data instead of truncating it |
 | `chunked_analysis_started` | Artifact data was split into chunks for analysis |
 | `prompt_submitted` | A prompt was sent to the AI provider |
 | `chat_message_sent` | A chat message was sent by the user |
 | `chat_response_received` | A chat response was received from the AI |
 | `chat_data_retrieval` | Artifact data was retrieved for chat context |
 | `chat_history_cleared` | Chat history was cleared |
-| `report_generated` | HTML report was generated |
+| `report_generated` | HTML/JSON report was generated |
+| `report_generation_failed` | Report generation failed; details record the errors and the hash-verification outcome |
 | `hash_verification` | Evidence hash re-verification result |
+| `automation_started` | Headless automation run started |
+| `automation_completed` | Headless automation run completed successfully |
+| `automation_failed` | Headless automation run failed |
+| `automation_cancelled` | Headless automation run was cancelled before completion |
 | `config_changed` | Configuration was modified |
 
 ---
@@ -105,6 +120,8 @@ The AI system prompt (`prompts/system_prompt.md`) enforces strict forensic analy
 
 6. **Note what's missing.** Absence of expected evidence (cleared logs, gaps in timelines, missing artifacts) can itself be a finding. Flag it.
 
+7. **Treat workflow material as context.** Investigation context, CSV rows, artifact metadata/guidance, prior chunk findings, per-artifact findings, and per-image summaries are workflow material. Use them for analysis, cite source rows for claims, and mark unsupported conclusions as data gaps.
+
 ---
 
 ## Citation Validation
@@ -119,7 +136,7 @@ After the AI produces its analysis, AIFT performs automated spot-checking of cit
 
 ### Limits
 
-The number of citations checked per category per artifact is controlled by `analysis.citation_spot_check_limit` (default: 20).
+`analysis.citation_spot_check_limit` is the configured citation validation cap, but AIFT applies an internal minimum of 500 citations per category. With the default value of 20, AIFT still validates up to 500 unique timestamps, row references, and column names per artifact. If more citations are present, AIFT selects deterministic coverage across first/last, evenly spaced, and uncommon normalized citation keys.
 
 ### Output
 
@@ -128,13 +145,13 @@ Unverifiable citations produce warning strings such as:
 - `"Note: AI cited row 999 which could not be verified in the source data."`
 - `"Note: AI cited column 'ProcessName' which does not match any column in the source data — citation is unverifiable."`
 
-These warnings are included in the report and logged to the audit trail under `citation_validation`.
+These warnings are included in the report and logged to the audit trail under `citation_validation`. Audit details include `citation_counts` totals with total, checked, and skipped counts.
 
 ---
 
 ## Prompt Audit Trail
 
-Every prompt sent to the AI — including the full system prompt and user prompt with data — is saved to `cases/<uuid>/prompts/`. This allows complete review of exactly what the AI was asked, regardless of provider, and enables reproducibility of the analysis.
+Primary analysis prompts are saved to `cases/<uuid>/prompts/`. Artifact, chunk/merge, summary, and cross-image prompts are saved. When CSV attachment mode is used, saved artifact prompt files may contain an attachment reference instead of inline CSV rows; the analysis-input CSV is the authoritative attached row source. Transient compression prompts used only to fit oversized summary/correlation input are not saved separately; their compressed output is reflected in the saved final prompt.
 
 ---
 

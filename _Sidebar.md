@@ -15,6 +15,8 @@
 - [[How the Analysis Works|How-Analysis-Works]]
 - [[Customizing Prompts|Customizing-Prompts]]
 - [[Artifact Profiles|Artifact-Profiles]]
+- [[Headless Automation|Headless-Automation]]
+- [[MCP Server|MCP-Server]]
 
 **Reference**
 - [[Configuration Reference|Configuration-Reference]]

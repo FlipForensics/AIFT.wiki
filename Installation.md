@@ -62,11 +62,48 @@ python aift.py
 On first launch, AIFT will:
 
 1. Validate your Python version (exits with an error if outside 3.10 -- 3.13).
-2. Auto-create a `config.yaml` file in the project root with sensible defaults.
+2. Auto-create `config/config.yaml` under the project root with sensible defaults.
 3. Start a local Flask server on `http://127.0.0.1:5000`.
 4. Open your default web browser to the application.
 
 No AI provider is configured out of the box. Click the gear icon in the top-right corner of the UI to set up your preferred provider (Anthropic Claude, OpenAI, Kimi, or a local OpenAI-compatible endpoint like Ollama or LM Studio).
+
+## Local Server and Waitress
+
+When you start AIFT with:
+
+```bash
+python aift.py
+```
+
+Flask may print:
+
+```text
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+```
+
+This is expected. `python aift.py` uses Flask's built-in server, which is fine for running AIFT locally on your own workstation at `http://127.0.0.1:5000`.
+
+Use a production WSGI server for a production-style local run, a shared workstation, or a deployment behind a reverse proxy. On Windows, Waitress is the simplest option:
+
+```bash
+pip install waitress
+waitress-serve --listen=127.0.0.1:5000 --call app:create_app
+```
+
+Then open [http://127.0.0.1:5000](http://127.0.0.1:5000) manually in your browser. Waitress does not auto-open the browser like `python aift.py`.
+
+The `--call app:create_app` part is intentional: AIFT uses a Flask application factory instead of a top-level `app` object in `aift.py`.
+
+Waitress improves the web serving layer: request handling, connection management, and suitability for long-running non-debug deployments. It does not replace normal deployment protections. If you expose AIFT beyond your local machine, keep access restricted, use HTTPS or a trusted reverse proxy where appropriate, protect API keys and evidence paths, and bind only to the network interface you actually intend to use.
+
+To bind to a different port, change the `--listen` value:
+
+```bash
+waitress-serve --listen=127.0.0.1:8080 --call app:create_app
+```
+
+Only bind to all network interfaces, such as `0.0.0.0:5000`, when you have intentionally secured the host and network path.
 
 ## Troubleshooting
 
@@ -95,7 +132,7 @@ If you have multiple Python versions installed, use the correct one explicitly (
 
 **Symptom:** Flask fails to start with `Address already in use` or `OSError: [Errno 98]`.
 
-**Fix:** Another application (commonly macOS AirPlay Receiver) is using port 5000. Change the port in `config.yaml`:
+**Fix:** Another application (commonly macOS AirPlay Receiver) is using port 5000. Change the port in `config/config.yaml`:
 
 ```yaml
 server:
@@ -114,4 +151,4 @@ Then restart AIFT. It will now be available at `http://127.0.0.1:8080`.
 - `OPENAI_API_KEY` for OpenAI
 - `MOONSHOT_API_KEY` or `KIMI_API_KEY` for Kimi
 
-Environment variables take precedence over values in `config.yaml`.
+Environment variables take precedence over values in `config/config.yaml`.

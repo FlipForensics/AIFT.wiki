@@ -8,13 +8,13 @@ This page describes the full analysis pipeline — from raw parsed CSV data to t
 Parsed CSVs
     │
     ▼
-Date Filtering (± configurable day buffer)
-    │
-    ▼
-Deduplication (optional, configurable)
+Date Filtering (7-day buffer when enabled)
     │
     ▼
 Column Projection (from artifact_ai_columns.yaml)
+    │
+    ▼
+Deduplication (optional, configurable)
     │
     ▼
 Statistics Computation (record count, time range, top-20 values)
@@ -43,12 +43,13 @@ Cross-Artifact Summary
 
 ### Date Filtering
 
-Date filtering narrows the CSV data to a relevant time window around your investigation:
+Date filtering narrows the AI analysis input to a relevant time window around your investigation:
 
-1. **Explicit date range**: If you set an analysis date range in the UI, it is used directly for high-volume artifacts (`mft`, `evtx`).
-2. **Context-extracted dates**: Otherwise, dates are extracted from your investigation context text using regex patterns for ISO dates (`YYYY-MM-DD`), DMY dates (`DD-MM-YYYY`, `DD/MM/YYYY`), and textual dates (`January 15, 2025`).
-3. **Buffer**: A configurable buffer (default: **7 days**, set via `analysis.date_buffer_days`) is applied around each extracted date.
-4. **Rows without timestamps** are included unfiltered.
+1. **Explicit date range**: If you set an analysis date range in the UI, CLI (`--date-start` / `--date-end`), REST automation API (`date_range`), or MCP `aift_start_triage` (`date_range`), it is applied to every artifact selected for AI analysis.
+2. **Parsing is unaffected**: Parsing writes artifact CSVs independently of the date filter. By default all rows are preserved, but a positive `analysis.artifact_csv_row_limit` caps parsed CSV output before analysis. The date filter only changes the data sent into AI analysis and the generated analysis-input CSVs.
+3. **Buffer**: A **7-day buffer** is applied before and after the selected range.
+4. **Rows without timestamps** are included unfiltered so timestamp-less evidence is not silently dropped.
+5. **Projection order**: Date filtering runs against the source CSV schema before AI column projection, so timestamp columns can be omitted from the final AI-visible CSV without disabling the filter.
 
 ### Deduplication
 
@@ -57,7 +58,8 @@ When enabled (default: `True`, configured via `analysis.artifact_deduplication_e
 - **Variant columns**: Columns matching timestamp or identifier hints (e.g., `ts`, `timestamp`, `record_id`).
 - **Base columns**: All other columns used for uniqueness comparison.
 - Deduplicated rows are annotated with a `_dedup_comment` noting how many duplicates were removed.
-- Output is written to `parsed_deduplicated/` within the case directory.
+- Analysis-input CSVs are written to `parsed_deduplicated/` next to the source `parsed/` directory. In current image-scoped cases, that means `images/<image_id>/parsed_deduplicated/`.
+- The analysis-input CSV reserves `row_ref` for AIFT's generated source-row citation identifier. If parsed source data already contains a `row_ref` column, that source field is preserved as `source_row_ref` or a suffixed variant.
 
 ### Column Projection
 
@@ -75,7 +77,7 @@ For each artifact, the system computes:
 - **Time range** (earliest and latest timestamps)
 - **Top-20 frequent values** per column, excluding low-signal values (`none`, `null`, `n/a`, `unknown`, `-`)
 
-Statistics are only included in the prompt when `ai_max_tokens >= shortened_prompt_cutoff_tokens` (see Small Context Mode below).
+Statistics are only included in the prompt when the resolved analysis input budget is at least `shortened_prompt_cutoff_tokens` (see Small Context Mode below).
 
 ## Per-Artifact Analysis
 
@@ -87,15 +89,17 @@ Each artifact analysis prompt is built from a template and includes these sectio
 |---------|---------|
 | **Priority Directives** | Numbered list prioritizing investigation context and DFIR checks |
 | **Investigation Context** | Your investigation description |
-| **IOC Targets** | Extracted indicators of compromise (up to 20 per category) |
+| **IOC Targets** | All extracted indicators of compromise from the investigation context |
 | **Artifact Identity** | Key, name, and description of the artifact |
 | **Dataset Scope** | Total record count and time range |
 | **Statistics** | Top-20 values per column (omitted in small context mode) |
 | **Analysis Instructions** | Artifact-specific forensic guidance from `prompts/artifact_instructions/` |
 | **Full Data** | The filtered, deduplicated CSV data |
-| **Final Context Reminder** | Appended at the end to survive left-side truncation — repeats artifact identity, investigation focus, and IOC targets |
+| **Final Context Reminder** | Appended at the end to survive left-side truncation; repeats artifact identity, the full analyst-provided investigation context, and every extracted IOC target |
 
 The system prompt (`prompts/system_prompt.md`) is sent separately and enforces forensic integrity rules: evidence-only analysis, mandatory citations, confidence ratings, and no fabrication.
+
+AIFT also automatically appends the current date and time in UTC to every analysis and chat prompt, so the AI can relate evidence timestamps to the present.
 
 ### Artifact-Specific Instructions
 
@@ -114,18 +118,18 @@ These are resolved through a 3-tier fallback:
 
 ### When Chunking Triggers
 
-Chunking activates when the estimated token count of the full prompt (artifact prompt + system prompt) exceeds `ai_max_tokens`.
+Chunking activates when the estimated token count of the full prompt (artifact prompt + system prompt) exceeds the reserved input budget. It also activates when the provider's CSV attachment fallback would inline the attachment and exceed that same budget.
 
 ### How Data Is Split
 
-CSV data is split at **row boundaries** — no row is ever cut mid-line:
+CSV data is split at **row boundaries**; no row is silently dropped or truncated:
 
 1. The header row is preserved for every chunk.
 2. Data rows are accumulated until adding the next row would exceed the CSV budget.
 3. Each chunk gets the full prompt template with its portion of the data.
-4. The Final Context Reminder is appended to every chunk.
+4. The Final Analysis Rules and Final Context Reminder are appended to every chunk.
 
-The CSV budget per chunk is calculated as: `ai_max_tokens × 4 (char ratio) × 0.6`, minus the overhead of instructions, system prompt, and suffix.
+The per-chunk CSV budget is **token-aware** rather than a fixed characters-per-token assumption. AIFT measures the token density of the actual CSV payload — token-dense data such as Cyrillic or CJK event logs packs far fewer characters into the same token budget than ASCII — and derives a character budget from the tokens available per chunk request. Each planned chunk prompt is then verified against the reserved input token budget, shrinking the budget and re-splitting on row boundaries in a bounded loop when needed. Rows are never truncated or dropped; a controlled error is raised only when a single CSV row by itself cannot fit within the input budget.
 
 ### Hierarchical Merge
 
@@ -135,7 +139,7 @@ After all chunks are analyzed independently, their findings are merged:
 2. **Subsequent rounds**: Findings are grouped into batches that fit within the token budget, then merged using the `chunk_merge.md` prompt template. The AI deduplicates findings, resolves contradictions, and reorders by severity/confidence.
 3. **Repeat** until a single consolidated result remains or the maximum number of rounds is reached.
 
-**Maximum merge rounds**: Configurable via `analysis.max_merge_rounds` (default: **5**). If exceeded, findings are concatenated with per-finding truncation (max 200 characters each) as a fallback.
+**Maximum merge rounds**: Configurable via `analysis.max_merge_rounds` (default: **5**). The fallback triggers when this round limit is exceeded, and also when a merge batch prompt would exceed the reserved input token budget (for example, when batching cannot reduce the finding count, or a single finding is larger than the budget). In both cases the remaining partial findings are concatenated into a fallback merge prompt instead of failing the artifact, so the completed chunk analyses are never discarded. If the concatenated findings are still too large, each finding is capped to fit the fallback findings budget, with a minimum cap of 200 characters per finding before the final fallback merge request is sent. Any such truncation is surfaced as a visible processing warning and recorded in the case audit log.
 
 All intermediate results are saved to the case directory:
 - `artifact_{key}_chunk_{N}.md` — individual chunk analyses
@@ -153,13 +157,15 @@ After all individual artifact analyses complete, a cross-artifact summary is gen
 
 The AI correlates findings across artifacts to produce an executive summary, incident timeline, IOC status assessment, attack narrative, gaps/unknowns, and recommended next steps.
 
+Before sending the summary prompt, AIFT checks the reserved input budget. If all per-artifact findings do not fit, it compresses them with `compress_findings.md` in bounded rounds, then rebuilds the summary prompt. Failed or unavailable artifact analyses are represented as `Analysis Failures / Data Gaps`, not as findings.
+
 ## Multi-Image Analysis
 
 When a case contains multiple images, the analysis follows a three-phase pipeline. For full details, see [[Multi-Image Analysis|Multi-Image-Analysis]].
 
 ### Phase 1: Per-Artifact Analysis
 
-For each image in the case, the standard single-image pipeline runs: date filtering, deduplication, column projection, statistics, token budgeting, per-artifact AI analysis (with chunking if needed), citation validation, and IOC extraction. The analyzer's state (OS type, CSV paths, date range) is swapped for each image under a thread lock to prevent concurrent state corruption. Progress events include `image_id` and `image_label` so the frontend can route updates to the correct image section.
+For each image in the case, the standard single-image pipeline runs: date filtering for every artifact selected for AI, column projection, deduplication, statistics, token budgeting, per-artifact AI analysis (with chunking if needed), citation validation, and IOC extraction. The analyzer's state (OS type, CSV paths, date range, OS-specific artifact analysis instructions, and AI column projections) is swapped for each image under a thread lock to prevent concurrent state corruption. Progress events include `image_id` and `image_label` so the frontend can route updates to the correct image section.
 
 ### Phase 2: Per-Image Summary
 
@@ -179,9 +185,11 @@ After all per-image summaries complete, a cross-image correlation step combines 
 
 This phase is skipped for single-image cases.
 
+The cross-image correlation prompt uses the same budget-fitting path. If all per-image summaries do not fit, AIFT compresses the per-image summary text with `compress_findings.md` before filling `{{per_image_summaries}}`.
+
 ### Result Structure
 
-Multi-image analysis returns a nested structure:
+Current analysis results are image-scoped for both one-image and multi-image cases. The persisted result contains an `images` object keyed by image ID. `cross_image_summary` is `null` for single-image cases and populated only when cross-image correlation runs for two or more images:
 
 ```
 {
@@ -201,7 +209,7 @@ Multi-image analysis returns a nested structure:
 
 ## Citation Validation
 
-After each artifact analysis, cited values are spot-checked against the source CSV data. The configurable limit is `analysis.citation_spot_check_limit` (default: **20** citations per category).
+After each artifact analysis, cited values are spot-checked against the source CSV data. `analysis.citation_spot_check_limit` is the configured cap, but AIFT applies an internal minimum of **500** unique timestamps, row references, and column names per artifact. If more citations are present, AIFT selects deterministic coverage across first/last, evenly spaced, and uncommon normalized citation keys.
 
 Three types of citations are validated:
 
@@ -211,7 +219,7 @@ Three types of citations are validated:
 | **Row references** | Row numbers verified to exist within the CSV |
 | **Column names** | Three-tier matching: exact match, fuzzy match (case/whitespace-insensitive), or unverifiable |
 
-Warnings are generated for timestamps not found in CSV, out-of-range row references, fuzzy column name matches, and unverifiable column names. Up to 10 warnings per artifact are logged to the audit trail.
+Warnings are generated for timestamps not found in CSV, out-of-range row references, fuzzy column name matches, and unverifiable column names. Up to 10 warnings per artifact are logged to the audit trail, along with `citation_counts` totals for checked and skipped citations.
 
 ## IOC Extraction
 
@@ -224,15 +232,15 @@ Indicators of compromise are extracted from the investigation context using rege
 | **Domains** | `evil.example.com` (filtered to exclude `.local`, `.lan`, `.internal`, filenames, and domains already in URLs) |
 | **Hashes** | MD5 (32 hex), SHA-1 (40 hex), SHA-256 (64 hex) |
 | **Email addresses** | `attacker@example.com` |
-| **Windows paths** | `C:\Users\Admin\malware.exe` |
-| **Filenames** | Executables (`.exe`, `.dll`, `.ps1`, `.bat`, `.lnk`, etc.) |
+| **File paths** | Windows paths (`C:\Users\Admin\malware.exe`) and absolute POSIX paths (`/tmp/payload.sh`) |
+| **Filenames** | Executables, scripts, and libraries (`.exe`, `.dll`, `.ps1`, `.bat`, `.lnk`, `.sh`, `.py`, `.elf`, `.so`, etc.) |
 | **Suspicious tools** | Known tool keywords: mimikatz, rubeus, psexec, cobalt strike, bloodhound, metasploit, and others |
 
-Each artifact prompt includes up to 20 IOCs per category, with the AI instructed to classify each as Observed, Not Observed, or Not Assessable.
+Each artifact prompt includes every extracted IOC value by category, with the AI instructed to classify each as Observed, Not Observed, or Not Assessable.
 
 ## Small Context Mode
 
-When the AI's configured token limit (`ai_max_tokens`) is below `shortened_prompt_cutoff_tokens` (default: **64,000 tokens**), the system switches to a smaller prompt template (`artifact_analysis_small_context.md`) that **omits the statistics section** to save tokens. All other prompt sections remain the same.
+When the resolved analysis input budget is below `shortened_prompt_cutoff_tokens` (default: **64,000 tokens**), the system switches to a smaller prompt template (`artifact_analysis_small_context.md`) that **omits the statistics section** to save tokens. All other prompt sections remain the same.
 
 ## Token Estimation
 
@@ -246,13 +254,15 @@ Token counts are estimated using a two-tier approach:
 | Config Key | Default | Purpose |
 |------------|---------|---------|
 | `analysis.ai_max_tokens` | 128,000 | AI context window size |
+| `analysis.ai_response_max_tokens` | 4,096 | Response token reserve |
+| `analysis.ai_input_safety_margin_tokens` | 1,024 | Safety reserve before input budget checks |
 | `analysis.shortened_prompt_cutoff_tokens` | 64,000 | Threshold for small context template |
-| `analysis.date_buffer_days` | 7 | Days to pad around investigation dates |
+| `analysis.artifact_csv_row_limit` | 0 | Parsed CSV row cap; 0 means unlimited |
 | `analysis.artifact_deduplication_enabled` | True | Enable/disable row deduplication |
 | `analysis.artifact_ai_columns_config_path` | `config/artifact_ai_columns.yaml` | Column projection config path |
-| `analysis.citation_spot_check_limit` | 20 | Max citations validated per category |
+| `analysis.citation_spot_check_limit` | 20 | Configured citation validation cap; AIFT applies a 500-per-category minimum |
 | `analysis.max_merge_rounds` | 5 | Max hierarchical merge iterations |
 
 ## Prompt Audit Trail
 
-Every prompt sent to the AI is saved to `cases/<uuid>/prompts/` as a markdown file containing both the system prompt and user prompt. This enables full reproducibility and review of what the AI was asked.
+Primary analysis prompts are saved to `cases/<uuid>/prompts/` as markdown files containing both the system prompt and user prompt. Artifact, chunk/merge, summary, and cross-image prompts are saved. Transient compression prompts used only to fit oversized summary/correlation input are not saved separately; their compressed output is reflected in the saved final prompt.

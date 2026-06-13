@@ -1,16 +1,19 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/FlipForensics/AIFT/main/images/AIFT%20Logo%20-%20White%20Text.png" alt="AIFT Logo" width="400">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/FlipForensics/AIFT/images/AIFT%20Logo%202.0%20-%20White.png">
+    <img src="https://raw.githubusercontent.com/wiki/FlipForensics/AIFT/images/AIFT%20Logo%202.0.png" alt="AIFT Logo" width="400">
+  </picture>
 </p>
 
 # AIFT — AI Forensic Triage
 
-AIFT automates Windows and Linux forensic triage analysis of disk images using AI. Upload one or more E01, VMDK, VHD, raw images, or archives, select which artifacts to parse, and receive an AI-generated forensic report — all from a local web interface, with no external services required. AIFT automatically detects the OS type per image and presents the appropriate artifact set. Analyze multiple systems in a single case with cross-system correlation to identify lateral movement, shared IOCs, and incident timelines across hosts.
+AIFT automates Windows and Linux forensic triage analysis of disk images and triage packages using AI. Upload one or more E01, VMDK, VHD, raw images, or archives; enter local paths; or use Scan Directory to discover evidence targets inside a folder. Then select which artifacts to parse and receive an AI-generated forensic report — all from a local web interface, with no external services required. AIFT automatically detects the OS type per image and presents the appropriate artifact set. Analyze multiple systems in a single case with cross-system correlation to identify lateral movement, shared IOCs, and incident timelines across hosts.
 
 Built for incident responders who need fast answers, and simple enough for non-forensic team members to operate.
 
 | | |
 |---|---|
-| **Version** | 1.5 |
+| **Version** | 2.0 |
 | **License** | [AGPL-3.0](https://github.com/FlipForensics/AIFT/blob/main/LICENSE) |
 | **GitHub** | [github.com/FlipForensics/AIFT](https://github.com/FlipForensics/AIFT) |
 
@@ -35,4 +38,4 @@ Auto-generated code reference documentation is available at:
 
 ---
 
-> This wiki documents AIFT as of version 1.5.
+> This wiki documents AIFT as of version 2.0.

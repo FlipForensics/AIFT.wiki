@@ -31,16 +31,39 @@ pip install -r requirements.txt
 
 **Symptom:** Startup errors mentioning `Invalid configuration format` or YAML parse errors.
 
-**Cause:** The `config.yaml` file has malformed YAML syntax (bad indentation, stray characters, etc.).
+**Cause:** The `config/config.yaml` file has malformed YAML syntax (bad indentation, stray characters, etc.).
 
-**Fix:** Delete `config.yaml` and restart AIFT. A fresh default config will be created automatically:
+**Fix:** Delete `config/config.yaml` and restart AIFT. A fresh default config will be created automatically:
 
 ```bash
-rm config.yaml
+rm config/config.yaml
 python aift.py
 ```
 
 You can also check for specific validation errors in the console — AIFT logs warnings like `Config validation: server.port: must be an integer between 1 and 65535` for individual invalid values.
+
+---
+
+## Flask Development Server Warning
+
+**Symptom:** AIFT starts, but the console shows:
+
+```text
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+```
+
+**Cause:** AIFT is running through Flask's built-in development server. This is normal when starting the app with `python aift.py`.
+
+**Fix:** No action is needed for normal local use. Continue to [http://localhost:5000](http://localhost:5000) or the port configured in `server.port`.
+
+For a production-style local run, a shared workstation, or a deployment behind a reverse proxy, run it with Waitress instead:
+
+```bash
+pip install waitress
+waitress-serve --listen=127.0.0.1:5000 --call app:create_app
+```
+
+Open the URL manually after starting Waitress. Use a different `--listen` port if needed, and avoid binding to `0.0.0.0` unless the machine and network access are intentionally secured.
 
 ---
 
@@ -50,7 +73,7 @@ You can also check for specific validation errors in the console — AIFT logs w
 
 **Symptom:** Analysis fails with an authentication error (401 Unauthorized or similar).
 
-**Fix:** Verify your API key in the settings modal or `config.yaml`. For cloud providers, you can also set environment variables:
+**Fix:** Verify your API key in the settings modal or `config/config.yaml`. For cloud providers, you can also set environment variables:
 - Claude: `ANTHROPIC_API_KEY`
 - OpenAI: `OPENAI_API_KEY`
 - Kimi: `MOONSHOT_API_KEY` or `KIMI_API_KEY`
@@ -69,7 +92,7 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 **Symptom:** Analysis fails with a timeout error after a long wait.
 
-**Fix:** Increase `request_timeout_seconds` for the relevant provider in `config.yaml` or via the UI (for local models). Defaults:
+**Fix:** Increase `request_timeout_seconds` for the relevant provider in `config/config.yaml` or via the UI (for local models). Defaults:
 - Cloud providers (Claude, OpenAI, Kimi): 600 seconds (10 minutes)
 - Local models: 3600 seconds (1 hour)
 
@@ -85,21 +108,33 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 **Symptom:** Upload is slow, times out, or the browser runs out of memory.
 
-**Fix:** Use **path mode** instead of uploading. In the evidence step, select the local path option and enter the filesystem path to your E01 or ZIP file. AIFT will read the evidence directly from disk without copying it into the case directory.
+**Fix:** Use **path mode** instead of uploading. In the evidence step, select the local path option and enter the filesystem path to your E01, ZIP, or directory. AIFT will read file and directory evidence directly from disk without copying it into the case directory.
+
+For folders containing multiple images or triage packages, use **Scan Directory** beneath the case name. Enter an absolute local folder path; AIFT shows progress, lists discovered targets, and creates one local-path image card per target.
 
 **Timeout during intake:** Even in path mode, AIFT computes SHA-256 and MD5 hashes of the evidence file, which can take 10–30+ minutes for 100 GB+ images depending on disk speed. If evidence intake times out, increase `evidence.intake_timeout_seconds` in Settings → Advanced (default: 7200 seconds / 2 hours). Alternatively, disable hashing entirely by unchecking **Compute Evidence Hashes** in Settings → Advanced — the report will show SKIPPED instead of PASS/FAIL for hash verification.
 
-**Disk space:** When using upload mode, AIFT copies the evidence into `cases/<uuid>/evidence/`. Ensure you have sufficient free disk space (at least 1x the evidence size for upload, plus space for parsed CSV output).
+**Disk space:** When using upload mode, AIFT copies the evidence into `cases/<case_id>/images/<image_id>/evidence/`. Ensure you have sufficient free disk space (at least 1x the evidence size for upload, plus space for parsed CSV output).
+
+---
+
+## Archive or Triage Package Discovery
+
+**Symptom:** A ZIP or folder contains a KAPE/Velociraptor/acquire-style collection and many nested files, including files with evidence-like extensions such as `.bin`.
+
+**Expected behavior:** AIFT uses Dissect-aware discovery before extension fallback. If Dissect can open the extracted archive root or wrapper directory as a target, that directory is selected instead of an incidental nested file.
+
+**Fix:** Use **Scan Directory** for folders with multiple targets, or upload/provide the archive directly. If the target still looks wrong, confirm the archive extracts cleanly, the extracted folder is readable by the AIFT process, and Dissect can open the triage package outside AIFT.
 
 ---
 
 ## Parsing Failures
 
-### `UnsupportedPluginError` — Artifact Not Present
+### `UnsupportedPluginError` — Artifact Not Parseable
 
-**Symptom:** A specific artifact shows as skipped during parsing with a message indicating the artifact is not present in the image.
+**Symptom:** A specific artifact shows as skipped during parsing with a message indicating the artifact is not parseable for the image.
 
-**This is normal.** Not every disk image contains every artifact. For example, a Windows server image may not have browser history, a clean install may not have prefetch data, or a minimal Linux container may lack shell history files. The parsing continues with the remaining artifacts.
+**This is normal.** Not every disk image exposes every parser function, and parseable artifacts may still produce zero records. For example, a Windows server image may not have browser history, a clean install may not have prefetch data, or a minimal Linux container may lack shell history files. The parsing continues with the remaining artifacts.
 
 ### `PluginError` — Actual Parse Failure
 
@@ -113,17 +148,36 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 ## Local Model Issues
 
+### Rate Limits During Streaming
+
+AIFT retries provider rate-limit errors that happen before any streamed answer or reasoning text is emitted. If a stream is rate-limited after partial output, AIFT stops and reports the error instead of replaying the stream, because retrying could duplicate visible content.
+
+### Reasoning-Only Responses
+
+Reasoning/thinking output is kept separate from answer text. If a local/OpenAI-compatible model returns only `<think>`, `<thinking>`, or `<reasoning>` content, if a leading reasoning block/fence is truncated before its closing marker, or if a streamed Claude or Kimi analysis produces only thinking output with no answer text, AIFT treats the response as empty rather than displaying possible reasoning as an answer.
+
 ### Context Window Too Small
 
-**Symptom:** The local model returns an error about exceeding the maximum context length, or the response is truncated/empty.
+**Symptom:** Analysis fails with "Local provider request exceeded the model context length. Reduce prompt size and retry," or the response is truncated/empty.
 
 **Fix:** AIFT sends substantial prompts (system prompt + investigation context + artifact data). Ensure your local model supports at least 32K tokens of context. Reduce `analysis.ai_max_tokens` in the advanced settings to match your model's context window. Smaller models may need a lower value.
+
+### Model Not Found or 404
+
+**Symptom:** Analysis fails immediately with a 404. AIFT distinguishes two causes and appends the server's own error text to both:
+
+- **Missing model** — "The local AI endpoint does not have the configured model `<model>`..." The configured model is not loaded on the server.
+- **Base URL missing `/v1`** — "Local AI endpoint returned 404 (not found). This is often caused by a base URL missing `/v1`..."
+
+**Fix:**
+- For a missing model, check `ai.local.model` in `config/config.yaml`, and with Ollama pull it first (`ollama pull <model>`).
+- For the base-URL case, make sure `ai.local.base_url` ends in `/v1` (for example `http://localhost:11434/v1`).
 
 ### Timeout
 
 **Symptom:** Analysis fails with a timeout error when using a local model.
 
-**Fix:** Local inference can be slow, especially on CPU or with large models. Increase `ai.local.request_timeout_seconds` in config.yaml or via the UI advanced settings. The default is already 3600 seconds (1 hour).
+**Fix:** Local inference can be slow, especially on CPU or with large models. Increase `ai.local.request_timeout_seconds` in `config/config.yaml` or via the UI advanced settings. The default is already 3600 seconds (1 hour).
 
 ### Out of Memory (OOM)
 
@@ -147,7 +201,7 @@ Use the **Test Connection** button in the settings modal to verify connectivity 
 
 **Fix:** Another process is using port 5000. Either:
 1. Stop the other process (possibly a previous AIFT instance)
-2. Change `server.port` in `config.yaml` to an unused port (e.g., 5001)
+2. Change `server.port` in `config/config.yaml` to an unused port (e.g., 5001)
 
 ---
 
@@ -186,13 +240,13 @@ In multi-image cases, a hash failure for one image does not affect the verificat
 
 ## Multi-Image Issues
 
-### Images Not Appearing in Artifact Tabs
+### Evidence Intake Fails and Artifact Tabs Do Not Appear
 
-**Symptom:** After submitting multiple images, the artifact selection step shows only one image or no tabs.
+**Symptom:** After submitting multiple images, AIFT stays on the evidence step and shows `Evidence intake failed: ...`; artifact tabs do not appear.
 
-**Cause:** One or more images failed during intake (hash computation, Dissect opening, or metadata extraction).
+**Cause:** One or more images failed during intake, such as during hash computation, Dissect opening, metadata extraction, or artifact discovery. AIFT clears the incomplete case state so later steps cannot use a partially ingested case.
 
-**Fix:** Check the metadata summary cards on the evidence page. Images that failed intake will show an error message. Fix or remove the failed image and resubmit. The artifact tabs only appear for images that completed intake successfully.
+**Fix:** Correct the failed image source or remove that image form, then submit evidence again. The evidence forms are preserved, but artifact selection is available only after intake completes successfully.
 
 ### Cross-Image Correlation Missing from Report
 
